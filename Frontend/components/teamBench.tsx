@@ -10,6 +10,7 @@ import { Pokemon, Natures, Items, PokemonStatuses, PokemonStats, Gender, Trainer
 import { getStatusStyle } from "@/lib/utils/formatters.ts"
 import { ITEM_SPRITE, FEMALE_POKEMON_SPRITES, IS_MEGA_ITEM, MEGA_SYMBOL } from "@/lib/utils/sprites"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
+import { SwitchInScores, highestSwitchInScore } from "@/lib/hooks/useSwitchInScores"
 import "./teamBench.css"
 
 type Hazards = {
@@ -71,7 +72,10 @@ type TeamBenchProps = {
   // Player 2 specific
   trainerInfo?: TrainerInfo | null;
   onNavigate?: (direction: "prev" | "next") => void;
+  switchInScores?: SwitchInScores;
 }
+
+const formatSwitchInScore = (score: number | null | undefined) => (score === null || score === undefined ? "–" : String(score));
 
 export default function TeamBench({
   player,
@@ -113,6 +117,7 @@ export default function TeamBench({
   onDeleteTeam,
   trainerInfo,
   onNavigate,
+  switchInScores,
 }: TeamBenchProps) {
   const isP1 = player === 1;
   const playerKey = isP1 ? "p1" : "p2";
@@ -227,6 +232,7 @@ export default function TeamBench({
               player1Bench={player1Bench}
               player2Bench={player2Bench}
               faintPokemon={faintPokemon}
+              switchInScore={highestSwitchInScore(switchInScores?.[idx])}
             />
           )}
         </div>
@@ -252,9 +258,20 @@ export default function TeamBench({
                   <div draggable onDragStart={() => onDragStart(pokemon, `${playerKey}-bench-${index}`)}>
                     <div className="team-bench-pokemon-card">
                       {!isP1 && (
-                        <Badge variant="outline" className="text-xs">
-                          {pokemon.switchInScore}
-                        </Badge>
+                        <div className="team-bench-switch-in-badges">
+                          {(switchInScores?.[index] ?? [null]).map((score, activeIndex) => (
+                            <Badge
+                              key={activeIndex}
+                              variant="outline"
+                              className="text-xs"
+                              title={battleMode === "doubles"
+                                ? `Switch-in score vs your active in slot ${activeIndex + 1}`
+                                : "Switch-in score vs your active"}
+                            >
+                              {formatSwitchInScore(score)}
+                            </Badge>
+                          ))}
+                        </div>
                       )}
                       <img
                         src={(pokemon.gender === "F" && pokemon.femaleSprite) ?

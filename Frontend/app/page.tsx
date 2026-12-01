@@ -29,6 +29,7 @@ import { useTeamManager } from "@/lib/hooks/useTeamManager"
 import { useBattleField } from "@/lib/hooks/useBattleField"
 import { useBench } from "@/lib/hooks/useBench"
 import { useUIState } from "@/lib/hooks/useUIState"
+import { useSwitchInScores } from "@/lib/hooks/useSwitchInScores"
 
 // Stable box key the hardcoded guest-starter Pikachu occupies in box 0, so the
 // same slot can be found/reset whether the read comes from the bench (boxKey)
@@ -62,6 +63,14 @@ export default function PokemonBattleSimulator() {
     setBench: bench.setPlayer1Bench,
     settings: { checkedTMs: ui.checkedTMs, tutorTier: ui.tutorTier, eggMoves: ui.eggMovesAvailable },
     enabled: ui.hydrated,
+  })
+  const switchInScores = useSwitchInScores({
+    player1Bench: bench.player1Bench,
+    player2Bench: bench.player2Bench,
+    battleMode: field.battleMode,
+    activeEffects: field.activeEffects,
+    p1Hazards: field.p1Hazards,
+    p2Hazards: field.p2Hazards,
   })
 
   // on initial load
@@ -750,6 +759,7 @@ export default function PokemonBattleSimulator() {
                 restrictedMode={ui.restrictedMode}
                 onTeamChange={handleTeamChange}
                 onNavigate={navigateP2Teams}
+                switchInScores={switchInScores}
                 trainerInfo={teams.p2SelectedTeamIndex && teams.p2Teams[teams.p2SelectedTeamIndex]
                   ? teams.p2Teams[teams.p2SelectedTeamIndex].trainerInfo as TrainerInfo
                   : undefined}

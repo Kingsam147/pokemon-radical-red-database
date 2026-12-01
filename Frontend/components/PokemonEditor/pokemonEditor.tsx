@@ -50,6 +50,7 @@ type Props = {
     player1Bench: (Pokemon | null)[]
     player2Bench: (Pokemon | null)[]
     faintPokemon: (player: 1 | 2, slotIndex: number) => void
+    switchInScore?: number | null
 
     updatePokemonForm: (player: 1 | 2, slotIndex: number, newFormName: string) => void
     updatePokemonHp: (player: 1 | 2, slotIndex: number, hp: number) => void
@@ -85,7 +86,7 @@ export default function PokemonEditor({
     updatePokemonForm, updatePokemonHp, updatePokemonStatus,
     updatePokemonNature, updatePokemonItem, updatePokemonAbility, updateAbilityToggle,
     updatePokemonMove, updatePokemonGender, updatePokemonStat, updatePokemonLevel,
-    player1Bench, player2Bench, faintPokemon
+    player1Bench, player2Bench, faintPokemon, switchInScore
 }: Props) {
 
     const { isAuthenticated } = useAuth0();
@@ -307,7 +308,7 @@ export default function PokemonEditor({
             className={`pokemon-editor-card ${isDoubles ? "pokemon-editor-card-doubles" : "pokemon-editor-card-singles"}`}
         >
             {player === 2 ?
-                <p className="pokemon-editor-switch-score">{`Switch-in Score: ${pokemon.switchInScore}`}</p>
+                <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
                 : <p></p>
             }
             <div className={isDoubles ? "pokemon-editor-scroll-wrapper-doubles" : ""}>

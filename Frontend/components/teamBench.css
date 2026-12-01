@@ -92,6 +92,10 @@
 .team-bench-pokemon-card {
   @apply text-center;
 }
+/* One switch-in score badge per player 1 active (two side by side in doubles) */
+.team-bench-switch-in-badges {
+  @apply flex justify-center gap-1;
+}
 .team-bench-pokemon-sprite {
   @apply w-20 h-20 mx-auto;
 }
