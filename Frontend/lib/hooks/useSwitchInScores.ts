@@ -1,12 +1,12 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { KOChance, Pokemon } from "@/lib/utils/types"
 import { Hazards } from "@/lib/hooks/useBattleField"
 import { buildSwitchInCalcCandidates, fetchSwitchInKOChances, switchInCalcKey, CalcCandidate } from "@/lib/api/runCalcs"
 import { getCachedDamageCalc } from "@/lib/cache/damageCalcCache"
 import { getEffectiveStats, readFieldConditions } from "@/lib/battle/effectiveStats"
 import { scoreDoublesSwitchIn, scoreSinglesSwitchIn } from "@/lib/battle/switchInScore"
+import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 
-const SWITCH_IN_DEBOUNCE_MS = 500
 const PLAYER_1_ACTIVE_SLOT = 0
 const DOUBLES_ACTIVE_SLOTS = [0, 1]
 
@@ -45,18 +45,36 @@ export const useSwitchInScores = ({
 
   const singlesAttacker = isDoubles ? null : myActives[0]
   const candidates = singlesAttacker
-    ? buildSwitchInCalcCandidates(singlesAttacker, PLAYER_1_ACTIVE_SLOT, player2Bench, p1Hazards, p2Hazards, activeEffects)
+    ? buildSwitchInCalcCandidates(singlesAttacker, player2Bench, p1Hazards, p2Hazards, activeEffects)
     : []
   const candidatesSignature = candidates.map(candidate => candidate.cacheKey).join("|")
 
+  // Moves, items, hazards and other clicked changes rescore at once; when only typed
+  // numbers (level, HP, EVs, IVs) changed, rescoring waits for a short pause in typing.
+  const scoredPokemon = [singlesAttacker, ...player2Bench]
+  const instantSignature = JSON.stringify([
+    scoredPokemon.map(instantCalcInputSignature),
+    singlesAttacker?.moveset.map(move => move?.name),
+    p1Hazards, p2Hazards, activeEffects,
+  ])
+  const typedSignature = scoredPokemon.map(typedCalcInputSignature).join("|")
+  const lastInstantSignatureRef = useRef<string | undefined>(undefined)
+
   useEffect(() => {
+    const instantChanged = lastInstantSignatureRef.current !== instantSignature
+    lastInstantSignatureRef.current = instantSignature
     const missing = candidates.filter(candidate => !cachedKOChance(candidate))
     if (missing.length === 0) return
-    const timer = setTimeout(() => {
+    const rescore = () => {
       fetchSwitchInKOChances(missing).then(() => setFetchedVersion(version => version + 1))
-    }, SWITCH_IN_DEBOUNCE_MS)
+    }
+    if (instantChanged) {
+      rescore()
+      return
+    }
+    const timer = setTimeout(rescore, TYPED_INPUT_DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [candidatesSignature])
+  }, [candidatesSignature, instantSignature, typedSignature])
 
   const koChanceByKey = new Map<string, KOChance | undefined>(
     candidates.map(candidate => [candidate.resultKey, cachedKOChance(candidate)])

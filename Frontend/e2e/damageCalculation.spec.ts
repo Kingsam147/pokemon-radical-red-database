@@ -48,29 +48,15 @@ test.describe('Damage calculation accuracy', () => {
     expect(pageContent).toContain('Sun');
   });
 
-  test('POST /misc/damage endpoint is reachable from client', async ({ page }) => {
+  test('damage is calculated in the browser without any server calc requests', async ({ page }) => {
+    const calcRequests: string[] = [];
+    page.on('request', (request) => {
+      if (request.url().includes('/misc/damage')) calcRequests.push(request.url());
+    });
+
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3500';
-    const response = await page.request.post(`${apiUrl}/misc/damage`, {
-      data: {
-        attacker: { name: 'Charizard', level: 50, ability: 'Blaze', nature: 'Timid', evs: {}, ivs: {}, boosts: {}, status: 'Healthy', gender: 'M', currentHP: 155, maxHP: 155 },
-        defender: { name: 'Blastoise', level: 50, ability: 'Torrent', nature: 'Bold', evs: {}, ivs: {}, boosts: {}, status: 'Healthy', gender: 'M', currentHP: 162, maxHP: 162 },
-        move: { name: 'Flamethrower', isCrit: false, isZ: false },
-        field: {},
-        abilityToggles: {},
-      },
-      failOnStatusCode: false,
-    });
-
-    // If backend is running, expect 200; otherwise expect connection refused
-    if (response.ok()) {
-      const body = await response.json();
-      expect(body).toHaveProperty('calculation');
-      expect(body.calculation).toHaveProperty('damage');
-      expect(body.calculation).toHaveProperty('range');
-      expect(body.calculation.range).toHaveLength(2);
-    }
+    expect(calcRequests).toHaveLength(0);
   });
 });

@@ -13,3 +13,7 @@ export const getCachedDamageCalc = (cacheKey: string): DamageResult | undefined 
 export const setCachedDamageCalc = (cacheKey: string, result: DamageResult): void => {
   cache.set(cacheKey, result);
 };
+
+export const clearDamageCalcCache = (): void => {
+  cache.clear();
+};

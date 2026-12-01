@@ -43,17 +43,6 @@ const globalLimiter = rateLimit({
   skip: (req) => req.path === '/health',
 });
 
-// 150 requests per minute — damage calc is CPU-intensive
-const calcLimiter = rateLimit({
-  windowMs: 60_000,
-  max: isTestEnv ? 5000 : 150,
-  standardHeaders: true,
-  legacyHeaders: false,
-  passOnStoreError: true,
-  store: makeStore('rl:calc:'),
-  handler: onLimitReached,
-});
-
 // 10 requests per minute — prevents mass guest session creation
 const guestInitLimiter = rateLimit({
   windowMs: 60_000,
@@ -65,4 +54,4 @@ const guestInitLimiter = rateLimit({
   handler: onLimitReached,
 });
 
-module.exports = { globalLimiter, calcLimiter, guestInitLimiter };
+module.exports = { globalLimiter, guestInitLimiter };

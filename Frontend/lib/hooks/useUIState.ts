@@ -60,7 +60,6 @@ export function nextCheckedTMs(current: string[], moveName: string): string[] {
 }
 
 export function useUIState() {
-  const [notes, setNotes] = useState("")
   const [importModalOpen, setImportModalOpen] = useState(false)
   const [removeMode, setRemoveMode] = useState(false)
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -115,7 +114,6 @@ export function useUIState() {
   }
 
   return {
-    notes, setNotes,
     importModalOpen, setImportModalOpen,
     removeMode, setRemoveMode,
     sidebarOpen, setSidebarOpen,

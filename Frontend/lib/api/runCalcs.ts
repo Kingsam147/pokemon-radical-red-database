@@ -1,8 +1,47 @@
 import React from "react";
 import { Pokemon, DamageResult, KOChance } from "@/lib/utils/types";
 import { Hazards } from "@/lib/hooks/useBattleField";
-import { postDamageCalc, fetchCalculateDamageBatch, buildDamageCalcPayload, DamageCalcPayload } from "@/lib/api/misc"
-import { getCachedDamageCalc, setCachedDamageCalc, buildCalcCacheKey } from "@/lib/cache/damageCalcCache"
+import { buildDamageCalcPayload, DamageCalcPayload } from "@/lib/api/misc"
+import { getCachedDamageCalc, setCachedDamageCalc, buildCalcCacheKey, clearDamageCalcCache } from "@/lib/cache/damageCalcCache"
+import type { TypeChart } from "@/lib/calc/radicalRedCalc"
+
+// The calculator (and @smogon/calc's data with it) is its own chunk, fetched on the
+// first calculation rather than shipped in the initial page bundle. Once loaded,
+// every later calculation runs synchronously.
+type CalculatorModule = typeof import("@/lib/calc/radicalRedCalc")
+
+let loadedCalculator: CalculatorModule | null = null
+let calculatorLoad: Promise<CalculatorModule> | null = null
+let typeChart: TypeChart = {}
+
+const loadCalculator = (): Promise<CalculatorModule> => {
+  if (!calculatorLoad) {
+    calculatorLoad = import("@/lib/calc/radicalRedCalc").then(calculatorModule => {
+      loadedCalculator = calculatorModule
+      return calculatorModule
+    })
+  }
+  return calculatorLoad
+}
+
+// Called once the type chart is loaded. Results computed before it arrived are
+// dropped so the abilities that read it (Fatal Precision, Bone Zone, Primal Armor)
+// get recalculated.
+export const setCalcTypeChart = (chart: TypeChart): void => {
+  typeChart = chart
+  clearDamageCalcCache()
+}
+
+const calculateCandidate = (calculator: CalculatorModule, candidate: CalcCandidate): DamageResult | null => {
+  try {
+    const result = calculator.calculateDamage(candidate.payload, typeChart)
+    setCachedDamageCalc(candidate.cacheKey, result)
+    return result
+  } catch (error) {
+    console.error(`Damage calculation failed for ${candidate.resultKey}:`, error)
+    return null
+  }
+}
 
 export const buildField =(player: number, p1Hazards: Hazards, p2Hazards: Hazards, activeEffects: string[], battleMode: "singles" | "doubles") => {
     const weather = activeEffects.find(e => ["Sun", "Rain", "Sand", "Snow", "Harsh Sunshine", "Heavy Rain", "Strong Winds"].includes(e));
@@ -59,6 +98,24 @@ export const resolveDefenderSlot = (
   return defenderBench[otherActiveSlot] ? otherActiveSlot : -1;
 };
 
+const DOUBLES_ACTIVE_SLOTS = [0, 1];
+
+// Doubles: Intimidate hits both opposing Pokemon, so the defender's partner can have
+// lowered the attacker's Attack too. Counts the other opposing active slot when its
+// Pokemon has Intimidate switched on. The defender's own Intimidate is handled by the
+// calculator itself, and singles never has a partner.
+export const countOpposingIntimidators = (
+  defenderBench: (Pokemon | null)[],
+  battleMode: "singles" | "doubles",
+  defenderSlot: number,
+): number => {
+  if (battleMode === "singles") return 0;
+  return DOUBLES_ACTIVE_SLOTS.filter(slot => {
+    const partner = defenderBench[slot];
+    return slot !== defenderSlot && partner?.ability?.name === "Intimidate" && partner.ability.toggledOn === true;
+  }).length;
+};
+
 const buildCalcCandidate = (
   player: 1 | 2,
   slotIndex: number,
@@ -71,7 +128,6 @@ const buildCalcCandidate = (
   p2Hazards: Hazards,
   activeEffects: string[],
   battleMode: "singles" | "doubles",
-  abilityToggles: Record<string, boolean>,
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
 ): CalcCandidate | null => {
@@ -86,11 +142,11 @@ const buildCalcCandidate = (
   const resultKey = `p${player}-${slotIndex}-move${idx}`;
 
   const payload = buildDamageCalcPayload(
-    pokemon, player, slotIndex,
-    defender, player === 1 ? 2 : 1, defenderIdx,
+    pokemon,
+    defender,
     { ...pokemon.moveset[idx], isCrit, isZ },
     buildField(player, p1Hazards, p2Hazards, activeEffects, battleMode),
-    abilityToggles
+    countOpposingIntimidators(defenderBench, battleMode, defenderIdx)
   );
 
   return { resultKey, cacheKey: buildCalcCacheKey(payload), payload };
@@ -108,7 +164,6 @@ export const runCalc = async (
   p2Hazards: Hazards,
   activeEffects: string[],
   battleMode: "singles" | "doubles",
-  abilityToggles: Record<string, boolean>,
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
   setDamageResults: React.Dispatch<React.SetStateAction<Record<string, DamageResult | null>>>,
@@ -117,25 +172,32 @@ export const runCalc = async (
   const candidate = buildCalcCandidate(
     player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
     p1Hazards, p2Hazards, activeEffects, battleMode,
-    abilityToggles, moveCrits, moveZPowered
+    moveCrits, moveZPowered
   );
   if (!candidate) return;
-  const { resultKey, cacheKey, payload } = candidate;
+  const resultKey = candidate.resultKey;
 
-  const cached = getCachedDamageCalc(cacheKey);
+  const cached = getCachedDamageCalc(candidate.cacheKey);
   if (cached) {
     setDamageResults(prev => ({ ...prev, [resultKey]: cached }));
     return;
   }
 
-  setCalcLoadingKeys?.(prev => new Set(prev).add(resultKey));
+  const applyResult = (calculator: CalculatorModule) => {
+    const result = calculateCandidate(calculator, candidate);
+    if (result) setDamageResults(prev => ({ ...prev, [resultKey]: result }));
+  };
 
+  if (loadedCalculator) {
+    applyResult(loadedCalculator);
+    return;
+  }
+
+  setCalcLoadingKeys?.(prev => new Set(prev).add(resultKey));
   try {
-    const res = await postDamageCalc(payload);
-    setCachedDamageCalc(cacheKey, res.calculation);
-    setDamageResults(prev => ({ ...prev, [resultKey]: res.calculation }));
-  } catch {
-    // Calc failures are non-fatal — the move button stays at "—"
+    applyResult(await loadCalculator());
+  } catch (error) {
+    console.error("Failed to load the damage calculator:", error);
   } finally {
     setCalcLoadingKeys?.(prev => {
       const next = new Set(prev);
@@ -156,7 +218,6 @@ export const runAllCalcs = async (
   p2Hazards: Hazards,
   activeEffects: string[],
   battleMode: "singles" | "doubles",
-  abilityToggles: Record<string, boolean>,
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
   setDamageResults: React.Dispatch<React.SetStateAction<Record<string, DamageResult | null>>>,
@@ -166,7 +227,7 @@ export const runAllCalcs = async (
   for (let idx = 0; idx < pokemon.moveset.length; idx++) {
     const candidate = buildCalcCandidate(
       player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
-      p1Hazards, p2Hazards, activeEffects, battleMode, abilityToggles, moveCrits, moveZPowered
+      p1Hazards, p2Hazards, activeEffects, battleMode, moveCrits, moveZPowered
     );
     if (candidate) candidates.push(candidate);
   }
@@ -192,6 +253,25 @@ export const runAllCalcs = async (
 
   if (cacheMisses.length === 0) return;
 
+  const applyResults = (calculator: CalculatorModule) => {
+    const computed: { resultKey: string, result: DamageResult }[] = [];
+    for (const miss of cacheMisses) {
+      const result = calculateCandidate(calculator, miss);
+      if (result) computed.push({ resultKey: miss.resultKey, result });
+    }
+    if (computed.length === 0) return;
+    setDamageResults(prev => {
+      const next = { ...prev };
+      for (const entry of computed) next[entry.resultKey] = entry.result;
+      return next;
+    });
+  };
+
+  if (loadedCalculator) {
+    applyResults(loadedCalculator);
+    return;
+  }
+
   setCalcLoadingKeys?.(prev => {
     const next = new Set(prev);
     for (const miss of cacheMisses) next.add(miss.resultKey);
@@ -199,24 +279,9 @@ export const runAllCalcs = async (
   });
 
   try {
-    const results = await fetchCalculateDamageBatch(
-      cacheMisses.map(miss => ({ key: miss.resultKey, payload: miss.payload }))
-    );
-
-    const resultByKey = new Map(results.map(result => [result.key, result]));
-    setDamageResults(prev => {
-      const next = { ...prev };
-      for (const miss of cacheMisses) {
-        const result = resultByKey.get(miss.resultKey);
-        if (result?.calculation) {
-          setCachedDamageCalc(miss.cacheKey, result.calculation);
-          next[miss.resultKey] = result.calculation;
-        }
-      }
-      return next;
-    });
-  } catch {
-    // Calc failures are non-fatal — the affected move buttons stay at "—"
+    applyResults(await loadCalculator());
+  } catch (error) {
+    console.error("Failed to load the damage calculator:", error);
   } finally {
     setCalcLoadingKeys?.(prev => {
       const next = new Set(prev);
@@ -233,7 +298,6 @@ export const switchInCalcKey = (switchInSlot: number, moveIndex: number): string
 // with each damaging move, with player 2's hazards hitting the Pokemon on entry.
 export const buildSwitchInCalcCandidates = (
   attacker: Pokemon,
-  attackerSlot: number,
   switchIns: (Pokemon | null)[],
   p1Hazards: Hazards,
   p2Hazards: Hazards,
@@ -246,11 +310,10 @@ export const buildSwitchInCalcCandidates = (
     attacker.moveset.forEach((move, moveIndex) => {
       if (!move || !move.name || move.name === "None" || move.category === "Status") return;
       const payload = buildDamageCalcPayload(
-        attacker, 1, attackerSlot,
-        switchIn, 2, switchInSlot,
+        attacker,
+        switchIn,
         { ...move, isCrit: false, isZ: false },
-        field,
-        {}
+        field
       );
       candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });
     });
@@ -259,7 +322,7 @@ export const buildSwitchInCalcCandidates = (
 };
 
 // Resolves a KO result for every candidate, from the shared calc cache where possible
-// and one batch request for the rest. Failed calcs are simply absent from the result.
+// and the local calculator for the rest. Failed calcs are simply absent from the result.
 export const fetchSwitchInKOChances = async (candidates: CalcCandidate[]): Promise<Record<string, KOChance>> => {
   const koChances: Record<string, KOChance> = {};
   const cacheMisses: CalcCandidate[] = [];
@@ -273,19 +336,16 @@ export const fetchSwitchInKOChances = async (candidates: CalcCandidate[]): Promi
   }
   if (cacheMisses.length === 0) return koChances;
 
+  let calculator: CalculatorModule;
   try {
-    const results = await fetchCalculateDamageBatch(
-      cacheMisses.map(miss => ({ key: miss.resultKey, payload: miss.payload }))
-    );
-    const resultByKey = new Map(results.map(result => [result.key, result]));
-    for (const miss of cacheMisses) {
-      const calculation = resultByKey.get(miss.resultKey)?.calculation;
-      if (!calculation) continue;
-      setCachedDamageCalc(miss.cacheKey, calculation);
-      if (calculation.koChance) koChances[miss.resultKey] = calculation.koChance;
-    }
-  } catch {
-    // Non-fatal — scores waiting on these calcs stay blank until the next recalculation.
+    calculator = loadedCalculator ?? await loadCalculator();
+  } catch (error) {
+    console.error("Failed to load the damage calculator:", error);
+    return koChances;
+  }
+  for (const miss of cacheMisses) {
+    const koChance = calculateCandidate(calculator, miss)?.koChance;
+    if (koChance) koChances[miss.resultKey] = koChance;
   }
   return koChances;
 };

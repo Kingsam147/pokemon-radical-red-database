@@ -29,7 +29,7 @@ export const formatPokemonForAPI = (pokemon: Pokemon) => ({
     spe: pokemon.statBoosts?.Spe || 0
   },
   ability: pokemon.ability.name,
-  abilityOn: pokemon.ability.toggle,
+  abilityOn: pokemon.ability.toggledOn ?? false,
   status: pokemon.status,
   currentHP: pokemon.currentHp,
   maxHP: pokemon.maxHp,

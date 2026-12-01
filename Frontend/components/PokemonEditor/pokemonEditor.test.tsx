@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from "vitest"
 import { cleanup, render, screen } from "@testing-library/react"
 import { GUEST_STARTER_PIKACHU_FIXTURE } from "@/lib/data/guestStarterPikachuFixture"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
+import type { Pokemon } from "@/lib/utils/types"
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => ({ isAuthenticated: false }) }))
 vi.mock("@/lib/api/runCalcs", () => ({ runCalc: vi.fn(), runAllCalcs: vi.fn(), resolveDefenderSlot: () => 0 }))
@@ -16,11 +17,11 @@ const hazards = {
   leechSeed: false, helpingHand: false, tailWind: false, flowerGift: false, friendGuard: false, auroraVeil: false, switchingOut: false,
 }
 
-const renderEditor = (player: 1 | 2, switchInScore?: number | null) => {
+const renderEditor = (player: 1 | 2, switchInScore?: number | null, pokemon: Pokemon = GUEST_STARTER_PIKACHU_FIXTURE) => {
   const noop = () => {}
   return render(
     <PokemonEditor
-      pokemon={GUEST_STARTER_PIKACHU_FIXTURE}
+      pokemon={pokemon}
       player={player}
       slotIndex={0}
       battleMode="singles"
@@ -67,5 +68,25 @@ describe("PokemonEditor switch-in score label", () => {
   test("the player's own active card has no switch-in label", () => {
     renderEditor(1, 17)
     expect(screen.queryByText(/Switch-in Score/)).toBeNull()
+  })
+})
+
+describe("PokemonEditor status effect on the Final stats", () => {
+  const withStatus = (name: string): Pokemon => ({ ...GUEST_STARTER_PIKACHU_FIXTURE, status: { name, description: [] } })
+
+  test.each([
+    ["Burn", "Atk", "pokemon-editor-final-stat-burn", "Halved by Burn"],
+    ["Paralysis", "Spe", "pokemon-editor-final-stat-paralysis", "Halved by Paralysis"],
+    ["Freeze", "SpA", "pokemon-editor-final-stat-frostbite", "Halved by Frostbite"],
+  ] as const)("%s shows %s halved in its status color", (status, stat, className, tooltip) => {
+    renderEditor(1, null, withStatus(status))
+    const cell = screen.getByTitle(tooltip)
+    expect(cell.textContent).toBe(String(Math.floor(GUEST_STARTER_PIKACHU_FIXTURE.finalStats[stat] / 2)))
+    expect(cell.className).toContain(className)
+  })
+
+  test("a healthy Pokemon shows its Final stats unchanged and uncolored", () => {
+    renderEditor(1, null, withStatus("Healthy"))
+    expect(screen.queryByTitle(/Halved by/)).toBeNull()
   })
 })

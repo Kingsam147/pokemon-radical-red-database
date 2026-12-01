@@ -10,6 +10,9 @@ const nextConfig: NextConfig = {
   turbopack: {
     root: import.meta.dirname,
   },
+  // Memoizes components and hooks automatically, so a state change high in the tree
+  // (a TM checkbox, a box edit) only re-renders the parts whose inputs changed.
+  reactCompiler: true,
 };
 
 export default withSentryConfig(nextConfig, {

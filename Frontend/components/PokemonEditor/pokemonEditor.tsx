@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { runCalc, runAllCalcs, resolveDefenderSlot } from "@/lib/api/runCalcs"
+import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
 import {
     PokemonStats,
@@ -18,7 +19,6 @@ import {
     PokemonMoves,
     Gender,
     Pokemon,
-    Ability,
     DamageResult,
 } from "@/lib/utils/types";
 import { Hazards, fieldToggleRecalcSignature } from "@/lib/hooks/useBattleField";
@@ -27,9 +27,18 @@ import { fetchTypeInteractions } from "@/lib/api/misc"
 import { useAuth0 } from "@auth0/auth0-react";
 import { activateSession, patchSession, saveSession } from "@/lib/api/session";
 import { buildMoveSelectorOptions } from "./moveSelectorOptions";
+import { statusStatEffects } from "@/lib/battle/effectiveStats";
 import "./pokemonEditor.css"
 
-const EDIT_DEBOUNCE_MS = 500;
+// Background session saves are batched more loosely; they never block the UI.
+const SESSION_PATCH_DEBOUNCE_MS = 500;
+
+// Text color and tooltip name for a Final stat halved by a status condition.
+const STATUS_STAT_DISPLAY: Record<string, { className: string, label: string }> = {
+    Burn: { className: "pokemon-editor-final-stat-burn", label: "Burn" },
+    Paralysis: { className: "pokemon-editor-final-stat-paralysis", label: "Paralysis" },
+    Freeze: { className: "pokemon-editor-final-stat-frostbite", label: "Frostbite" },
+};
 
 type Props = {
     pokemon: Pokemon | null
@@ -67,15 +76,6 @@ type Props = {
 
 const DOUBLES_ACTIVE_SLOTS = [0, 1]
 
-// Every Pokemon field that changes a damage calc, as one stable string for effect deps.
-const calcInputSignature = (pokemon: Pokemon | null | undefined): string => {
-    if (!pokemon) return "none"
-    return JSON.stringify([
-        pokemon.name, pokemon.level, pokemon.nature?.name, pokemon.item?.name, pokemon.ability?.name,
-        pokemon.currentHp, pokemon.status, pokemon.gender, pokemon.form?.formName,
-        pokemon.EVs, pokemon.IVs, pokemon.statBoosts,
-    ])
-}
 
 export default function PokemonEditor({
     pokemon, player, slotIndex,
@@ -100,7 +100,6 @@ export default function PokemonEditor({
 
     const [moveCrits, setMoveCrits] = useState<Record<string, boolean[]>>({});
     const [moveZPowered, setMoveZPowered] = useState<Record<string, boolean[]>>({});
-    const [abilityToggles] = useState<Record<string, boolean>>({});
     const [selectedMove, setSelectedMove] = useState<{ player: number, slot: number, moveIdx: number } | null>(null)
     const [damageResults, setDamageResults] = useState<Record<string, DamageResult | null>>({});
     const [calcLoadingKeys, setCalcLoadingKeys] = useState<Set<string>>(new Set());
@@ -161,12 +160,6 @@ export default function PokemonEditor({
         });
     };
 
-    const getAbilityToggle = (player: number, slotIndex: number, ability?: Ability): boolean => {
-        const key = `p${player}-${slotIndex}`;
-        if (key in abilityToggles) return abilityToggles[key];
-        return ability?.toggledOn ?? false;
-    };
-
     useEffect(() => {
         if (!isAuthenticated || !teamName || !pokemon || player !== 1) return;
 
@@ -196,7 +189,7 @@ export default function PokemonEditor({
         if (patchTimerRef.current) clearTimeout(patchTimerRef.current);
         patchTimerRef.current = setTimeout(() => {
             patchSession(sessionId, changes).catch(() => {});
-        }, EDIT_DEBOUNCE_MS);
+        }, SESSION_PATCH_DEBOUNCE_MS);
     };
 
     const handleSave = async () => {
@@ -221,29 +214,35 @@ export default function PokemonEditor({
 
     // Each editor shows only its own slot's damage, so it only calculates its own moves
     // against its resolved target, and re-runs when either side of that matchup changes.
-    const lastCalcPokemonNameRef = useRef<string | undefined>(undefined);
+    // Clicked or selected changes recalculate at once; when only typed numbers changed,
+    // the calculation waits for a short pause in typing. In doubles the defender's
+    // partner is included too, because its Intimidate lowers this Pokemon's Attack.
+    const opposingPartner = calcBattleMode === "doubles" ? defenderBench[defenderSlot === 0 ? 1 : 0] ?? null : null;
+    const instantCalcSignature = [
+        instantCalcInputSignature(pokemon),
+        instantCalcInputSignature(defender),
+        instantCalcInputSignature(opposingPartner),
+        defenderSlot,
+        JSON.stringify(activeEffects),
+        fieldRecalcSignature,
+        battleMode,
+    ].join("|");
+    const typedCalcSignature = `${typedCalcInputSignature(pokemon)}|${typedCalcInputSignature(defender)}`;
+    const lastInstantCalcSignatureRef = useRef<string | undefined>(undefined);
 
     useEffect(() => {
         if (!pokemon) return;
         const runCalcsNow = () => {
-            lastCalcPokemonNameRef.current = pokemon.name;
-            runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys)
+            runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys)
         };
-        if (lastCalcPokemonNameRef.current !== pokemon.name) {
+        if (lastInstantCalcSignatureRef.current !== instantCalcSignature) {
+            lastInstantCalcSignatureRef.current = instantCalcSignature;
             runCalcsNow();
             return;
         }
-        const timer = setTimeout(runCalcsNow, EDIT_DEBOUNCE_MS);
+        const timer = setTimeout(runCalcsNow, TYPED_INPUT_DEBOUNCE_MS);
         return () => clearTimeout(timer);
-    }, [
-        calcInputSignature(pokemon),
-        calcInputSignature(defender),
-        defenderSlot,
-        JSON.stringify(abilityToggles),
-        JSON.stringify(activeEffects),
-        fieldRecalcSignature,
-        battleMode,
-    ]);
+    }, [instantCalcSignature, typedCalcSignature]);
 
     const prevMoveStateRef = useRef<{
         name?: string;
@@ -267,7 +266,7 @@ export default function PokemonEditor({
                     runCalc(
                         player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
                         p1Hazards, p2Hazards, activeEffects, calcBattleMode,
-                        abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys
+                        moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys
                     );
                 }
             });
@@ -514,7 +513,7 @@ export default function PokemonEditor({
                                             const text = e.target.value;
                                             setPercentDraft({ pokemonName: pokemon.name, text });
                                             if (percentTimerRef.current) clearTimeout(percentTimerRef.current);
-                                            percentTimerRef.current = setTimeout(() => commitPercentDraft(text), EDIT_DEBOUNCE_MS);
+                                            percentTimerRef.current = setTimeout(() => commitPercentDraft(text), TYPED_INPUT_DEBOUNCE_MS);
                                         }}
                                         onBlur={() => {
                                             if (activePercentDraft !== null) commitPercentDraft(activePercentDraft);
@@ -572,7 +571,9 @@ export default function PokemonEditor({
 
                                         {(["HP", "Atk", "Def", "SpA", "SpD", "Spe"] as const).map((stat) => {
                                             const statLabels = { HP: "HP", Atk: "Atk", Def: "Def", SpA: "SpA", SpD: "SpD", Spe: "Spe" }
-                                            const finalStat = pokemon.finalStats[stat];
+                                            const statusEffects = statusStatEffects(pokemon);
+                                            const statusDisplay = statusEffects.halvedStat === stat ? STATUS_STAT_DISPLAY[statusEffects.statusName] : undefined;
+                                            const finalStat = statusDisplay ? Math.floor(pokemon.finalStats[stat] / 2) : pokemon.finalStats[stat];
                                             const isIncrease = stat !== "HP" && pokemon.nature.increase === stat && pokemon.nature.increase !== pokemon.nature.decrease;
                                             const isDecrease = stat !== "HP" && pokemon.nature.decrease === stat && pokemon.nature.increase !== pokemon.nature.decrease;
                                             const statLabelClass = isIncrease
@@ -603,7 +604,12 @@ export default function PokemonEditor({
                                                             ))}
                                                         </select>
                                                     )}
-                                                    <div className="pokemon-editor-final-stat-cell">{finalStat}</div>
+                                                    <div
+                                                        className={statusDisplay ? `pokemon-editor-final-stat-cell ${statusDisplay.className}` : "pokemon-editor-final-stat-cell"}
+                                                        title={statusDisplay ? `Halved by ${statusDisplay.label}` : undefined}
+                                                    >
+                                                        {finalStat}
+                                                    </div>
                                                 </Fragment>
                                             )
                                         })}
@@ -640,7 +646,7 @@ export default function PokemonEditor({
                                                 onClick={async () => {
                                                     const isSame = isSelected;
                                                     setSelectedMove(isSame ? null : { player, slot: slotIndex, moveIdx });
-                                                    await runCalc(player, slotIndex, moveIdx, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys);
+                                                    await runCalc(player, slotIndex, moveIdx, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys);
                                                 }}
                                                 className={`pokemon-editor-move-button ${isSelected ? "pokemon-editor-move-button-selected" : `pokemon-editor-move-button-unselected ${accuracyClass}`}`}
                                             >
@@ -705,7 +711,7 @@ export default function PokemonEditor({
                                                     <input
                                                         type="checkbox"
                                                         title="Toggle ability effect"
-                                                        checked={getAbilityToggle(player, slotIndex, pokemon.ability)}
+                                                        checked={pokemon.ability.toggledOn ?? false}
                                                         onChange={(e) => updateAbilityToggle(player, slotIndex, e.target.checked)}
                                                         className="pokemon-editor-ability-toggle-input"
                                                     />

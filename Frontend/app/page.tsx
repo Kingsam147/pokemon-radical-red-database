@@ -30,6 +30,7 @@ import { useBattleField } from "@/lib/hooks/useBattleField"
 import { useBench } from "@/lib/hooks/useBench"
 import { useUIState } from "@/lib/hooks/useUIState"
 import { useSwitchInScores } from "@/lib/hooks/useSwitchInScores"
+import { setCalcTypeChart } from "@/lib/api/runCalcs"
 
 // Stable box key the hardcoded guest-starter Pikachu occupies in box 0, so the
 // same slot can be found/reset whether the read comes from the bench (boxKey)
@@ -170,6 +171,7 @@ export default function PokemonBattleSimulator() {
         options.setNatureOptions(naturesList)
         options.setMovesOptions(movesList)
         options.setTypesOptions(typesList)
+        setCalcTypeChart(typesList)
         options.setStatusOptions(statusList)
 
         const boxCount = await fetchBoxCount()
@@ -622,7 +624,7 @@ export default function PokemonBattleSimulator() {
       ui.setRemoveMode(false)
       return
     }
-    await boxManager.removePokemonFromBox(boxIndex, pokemonName)
+    void boxManager.removePokemonFromBox(boxIndex, pokemonName)
     ui.setRemoveMode(false)
   }
 
@@ -650,8 +652,6 @@ export default function PokemonBattleSimulator() {
       <ToolSidebar
         sidebarOpen={ui.sidebarOpen}
         setSidebarOpen={ui.setSidebarOpen}
-        notes={ui.notes}
-        setNotes={ui.setNotes}
         checkedTMs={ui.checkedTMs}
         toggleCheckedTM={ui.toggleCheckedTM}
         tutorTier={ui.tutorTier}

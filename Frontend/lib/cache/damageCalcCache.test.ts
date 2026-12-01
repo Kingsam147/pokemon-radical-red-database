@@ -7,7 +7,7 @@ const buildPayload = (moveName: string): DamageCalcPayload => ({
   defender: { name: "Blastoise", level: 50, types: ["Water"] } as unknown as DamageCalcPayload["defender"],
   move: { name: moveName, isCrit: false, isZ: false },
   field: {},
-  abilityToggles: {},
+  opposingIntimidateCount: 0,
 })
 
 describe("damageCalcCache", () => {

@@ -56,59 +56,101 @@ export function useBoxManager({ abilityOptions, itemOptions, natureOptions, move
     }
   }
 
+  const saveBoxNames = (names: string[]) => {
+    localStorage.setItem("p1BoxNames", JSON.stringify(names))
+  }
+
+  // Box changes are shown immediately and saved in the background. The server stays
+  // authoritative: its response is reconciled on success, and on failure the boxes,
+  // names and active tab are restored to what they were before the change.
+  const restoreSnapshot = (boxes: (Box | null)[], names: string[], activeIndex: number) => {
+    setP1Boxes(boxes)
+    setP1BoxNames(names)
+    saveBoxNames(names)
+    setActiveBoxIndex(activeIndex)
+  }
+
   const addBox = async () => {
     const name = window.prompt("Name this box:")
     if (!name) return
+    const previousBoxes = p1Boxes
+    const previousNames = p1BoxNames
+    const previousActiveIndex = activeBoxIndex
+    const optimisticNames = [...previousNames, name]
+    setP1Boxes([...previousBoxes, {}])
+    setP1BoxNames(optimisticNames)
+    saveBoxNames(optimisticNames)
+    setActiveBoxIndex(previousBoxes.length)
     try {
       const json = await fetchAddBox()
-      setP1Boxes(prev => [...prev, {}])
-      setP1BoxNames(prev => {
-        const updated = [...prev, name]
-        localStorage.setItem("p1BoxNames", JSON.stringify(updated))
-        return updated
+      setP1Boxes(prev => {
+        const reconciled = [...prev]
+        while (reconciled.length < json.count) reconciled.push({})
+        return reconciled
       })
-      setActiveBoxIndex(json.count - 1)
     } catch (err) {
+      restoreSnapshot(previousBoxes, previousNames, previousActiveIndex)
       toast.error(`Failed to add box: ${err}`)
     }
   }
 
   const removeBox = async () => {
     if (!window.confirm(`Delete "${p1BoxNames[activeBoxIndex]}"? This cannot be undone.`)) return
+    const previousBoxes = p1Boxes
+    const previousNames = p1BoxNames
+    const previousActiveIndex = activeBoxIndex
+    const removedIndex = activeBoxIndex
+
+    // Mirrors the server: removing the last box leaves one empty box in its place.
+    const remainingBoxes = previousBoxes.filter((_, i) => i !== removedIndex)
+    const remainingNames = previousNames.filter((_, i) => i !== removedIndex)
+    const optimisticBoxes = remainingBoxes.length > 0 ? remainingBoxes : [{}]
+    const optimisticNames = remainingNames.length > 0 ? remainingNames : ["Box 1"]
+    setP1Boxes(optimisticBoxes)
+    setP1BoxNames(optimisticNames)
+    saveBoxNames(optimisticNames)
+    setActiveBoxIndex(Math.min(removedIndex, optimisticBoxes.length - 1))
+
     try {
-      const json = await fetchRemoveBox(String(activeBoxIndex))
-      const { count, newActiveIndex } = json
+      const json = await fetchRemoveBox(String(removedIndex))
       setP1Boxes(prev => {
-        const filtered = prev.filter((_, i) => i !== activeBoxIndex)
-        while (filtered.length < count) filtered.push({})
-        return filtered
+        const reconciled = [...prev]
+        while (reconciled.length < json.count) reconciled.push({})
+        return reconciled
       })
       setP1BoxNames(prev => {
-        const filtered = prev.filter((_, i) => i !== activeBoxIndex)
-        while (filtered.length < count) filtered.push(`Box ${filtered.length + 1}`)
-        localStorage.setItem("p1BoxNames", JSON.stringify(filtered))
-        return filtered
+        const reconciled = [...prev]
+        while (reconciled.length < json.count) reconciled.push(`Box ${reconciled.length + 1}`)
+        saveBoxNames(reconciled)
+        return reconciled
       })
-      setActiveBoxIndex(newActiveIndex)
+      setActiveBoxIndex(json.newActiveIndex)
     } catch (err) {
+      restoreSnapshot(previousBoxes, previousNames, previousActiveIndex)
       toast.error(`Failed to remove box: ${err}`)
     }
   }
 
+  // Resolves true as soon as the box is cleared on screen; a failed save afterwards
+  // restores the box and shows an error.
   const clearBox = async (): Promise<boolean> => {
     if (!window.confirm(`Clear all Pokemon from Box ${activeBoxIndex + 1}? This cannot be undone.`)) return false
-    try {
-      await fetchClearBox(String(activeBoxIndex))
+    const clearedIndex = activeBoxIndex
+    const previousBox = p1Boxes[clearedIndex]
+    setP1Boxes(prev => {
+      const updated = [...prev]
+      updated[clearedIndex] = {}
+      return updated
+    })
+    fetchClearBox(String(clearedIndex)).catch((err) => {
       setP1Boxes(prev => {
         const updated = [...prev]
-        updated[activeBoxIndex] = {}
+        updated[clearedIndex] = previousBox
         return updated
       })
-      return true
-    } catch (err) {
       toast.error(`Failed to clear box: ${err}`)
-      return false
-    }
+    })
+    return true
   }
 
   const prefetchRemainingBoxes = async (totalCount: number) => {
@@ -130,6 +172,18 @@ export function useBoxManager({ abilityOptions, itemOptions, natureOptions, move
   };
 
   const removePokemonFromBox = async (boxIndex: number, pokemonName: string) => {
+    const previousBox = p1Boxes[boxIndex]
+    setP1Boxes(prev => {
+      const box = prev[boxIndex]
+      if (!box) return prev
+      const updatedBox: Box = {}
+      for (const key of Object.keys(box)) {
+        if (key !== pokemonName && box[key]?.name !== pokemonName) updatedBox[key] = box[key]
+      }
+      const updated = [...prev]
+      updated[boxIndex] = updatedBox
+      return updated
+    })
     try {
       const json = (await apiClient.delete(`/myBoxes/${boxIndex}/${pokemonName}`)).data
       const resolved = resolveSingleBox(json.updatedBox, abilityOptions, itemOptions, natureOptions, movesOptions, typesOptions)
@@ -139,6 +193,11 @@ export function useBoxManager({ abilityOptions, itemOptions, natureOptions, move
         return updated
       })
     } catch (err) {
+      setP1Boxes(prev => {
+        const updated = [...prev]
+        updated[boxIndex] = previousBox
+        return updated
+      })
       toast.error(`Failed to remove ${pokemonName}: ${err}`)
     }
   }
