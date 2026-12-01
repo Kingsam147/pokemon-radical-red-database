@@ -1,0 +1,2882 @@
+{
+  "(Optional) Gary - Route 22 (Bulbasaur)": {
+    "Snubbull": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Bulbasaur": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Slowpoke": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "(Optional) Gary - Route 22 (Charmander)": {
+    "Snubbull": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Charmander": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Slowpoke": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "(Optional) Gary - Route 22 (Squirtle)": {
+    "Snubbull": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Litleo": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Squirtle": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Brendan - Viridian Forest": {
+    "Meditite": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Corphish": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Numel": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Treecko": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Lass Anne": {
+    "Stufful": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Audino": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Clefairy": {
+      "kind": "cap",
+      "offset": -3
+    }
+  },
+  "Catcher Sammy": {
+    "Kricketune": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Dustox": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Volbeat": {
+      "kind": "cap",
+      "offset": -3
+    }
+  },
+  "Jhoto Leader Falkner": {
+    "Trumbeak": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Farfetch’d-Galar": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Squawkabilly": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Wattrel": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Yanma": {
+      "kind": "cap",
+      "offset": -3
+    }
+  },
+  "Gym Leader Brock": {
+    "Hippopotas": {
+      "kind": "fixed",
+      "level": 13
+    },
+    "Archen": {
+      "kind": "fixed",
+      "level": 14
+    },
+    "Cacnea": {
+      "kind": "fixed",
+      "level": 15
+    },
+    "Lileep": {
+      "kind": "fixed",
+      "level": 16
+    },
+    "Lunatone": {
+      "kind": "fixed",
+      "level": 14
+    },
+    "Varoom": {
+      "kind": "fixed",
+      "level": 15
+    }
+  },
+  "Lass Sally": {
+    "Pikachu-Flying": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Mawile": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Oricorio-Sensu": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Whimsicott": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Super Nerd Miguel": {
+    "Thwackey": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Voltorb-Hisui": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Sableye": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Skiddo": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Swoobat": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Archer - Mt. Moon": {
+    "Glimmet": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Fearow": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Houndour": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mightyena": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Seviper": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Gary - Cerulean City (Bulbasaur)": {
+    "Hitmonchan": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Arbok": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Clefable": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Eevee": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Ivysaur": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Simipour": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Gary - Cerulean City (Charmander)": {
+    "Hitmontop": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Arbok": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Charmeleon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Clefable": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Eevee": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Simisage": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Gary - Cerulean City (Squirtle)": {
+    "Hitmonlee": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Arbok": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Clefable": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Eevee": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Simisear": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Wartortle": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Catcher Cale": {
+    "Vivillon": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Butterfree": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Wormadam-Sandy": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Lass Ali": {
+    "Jigglypuff": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Amaura": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Brionne": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Youngster Timmy": {
+    "Plusle": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Electrike": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Snover": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Lass Reli": {
+    "Greedent": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Togetic": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Clamperl": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Camper Ethan": {
+    "Mabosstiff": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Misdreavus": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Salandit": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Team Rocket Grunt - Nugget Bridge": {
+    "Arcanine": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Druddigon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Komala": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Togedemaru": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "(Optional) Bugsy (Pre-Surge)": {
+    "Kleavor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Araquanid": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Lokix": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Scizor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Scyther": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Vikavolt": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Bugsy (Post-Surge)": {
+    "Kleavor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Araquanid": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Lokix": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Scizor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Scyther": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Vikavolt": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gym Leader Misty": {
+    "Politoed": {
+      "kind": "fixed",
+      "level": 27
+    },
+    "Clodsire": {
+      "kind": "fixed",
+      "level": 28
+    },
+    "Ludicolo": {
+      "kind": "fixed",
+      "level": 28
+    },
+    "Mantine": {
+      "kind": "fixed",
+      "level": 27
+    },
+    "Starmie": {
+      "kind": "fixed",
+      "level": 28
+    },
+    "Toxicroak": {
+      "kind": "fixed",
+      "level": 27
+    }
+  },
+  "Rocket Grunt - Dig House": {
+    "Persian-Alola": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Crobat": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Raticate": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Veluza": {
+      "kind": "cap",
+      "offset": -3
+    }
+  },
+  "Camper Jeff": {
+    "Ambipom": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Mr. Mime-Galar": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Boltund": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Granbull": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Perrserker": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Lass Ann & Gentleman Brooks": {
+    "Samurott": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Simisear": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Decidueye": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Simisage": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Wigglytuff": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Sailor Edmond & Sailor Treavor": {
+    "Cradily": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Lumineon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tatsugiri": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Cramorant": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Masquerain": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Nidoqueen": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Brendan - S.S Anne": {
+    "Crawdaunt": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gardevoir": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hariyama": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Plusle": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sceptile": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Slaking": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Whitney": {
+    "Pyroar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Altaria": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Farigiraf": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Luvdisc": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Swellow": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Togekiss": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gentleman Tucker": {
+    "Alakazam": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Farfetch’d": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Swanna": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Pikachu-Surfing": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Dugtrio": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gym Leader Lt. Surge": {
+    "Rotom-Frost": {
+      "kind": "fixed",
+      "level": 35
+    },
+    "Ampharos": {
+      "kind": "fixed",
+      "level": 36
+    },
+    "Electrode-Hisui": {
+      "kind": "fixed",
+      "level": 36
+    },
+    "Hitmonlee": {
+      "kind": "fixed",
+      "level": 36
+    },
+    "Pawmot": {
+      "kind": "fixed",
+      "level": 36
+    },
+    "Raichu-Alola": {
+      "kind": "fixed",
+      "level": 36
+    }
+  },
+  "Picknicker Alicia": {
+    "Roserade": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Bruxish": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Chatot": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Flareon": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Picknicker Caitlin": {
+    "Smeargle": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Liepard": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Sneasel-Hisui": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Spinda": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Picknicker Dana": {
+    "Ribombee": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Bouffalant": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Clawitzer": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Magmortar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Rampardos": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Maniac Herman": {
+    "Ninetales": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Victreebel": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Cherrim": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sylveon": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Morty": {
+    "Krookodile": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ceruledge": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dusknoir": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gengar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mismagius": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Weavile": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Super Nerd Aidan": {
+    "Armarouge": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Tsareena": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Arcanine-Hisui": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Basculegion-F": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Braviary-Hisui": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Mary": {
+    "Weavile": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Coalossal": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Copperajah": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Maractus": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Gym Leader Erika": {
+    "Cradily": {
+      "kind": "fixed",
+      "level": 44
+    },
+    "Hawlucha": {
+      "kind": "fixed",
+      "level": 44
+    },
+    "Kartana": {
+      "kind": "fixed",
+      "level": 44
+    },
+    "Sceptile": {
+      "kind": "fixed",
+      "level": 44
+    },
+    "Slowbro-Galar": {
+      "kind": "fixed",
+      "level": 44
+    },
+    "Toxtricity": {
+      "kind": "fixed",
+      "level": 44
+    }
+  },
+  "Rocket Game Corner Guard": {
+    "Samurott-Hisui": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Eelektross": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Masquerain": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Swalot": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Rocket Left Guard - Rocket Hideout": {
+    "Weezing-Galar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Slaking": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Lilligant-Hisui": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Rotom-Frost": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Rocket Right Guard - Rocket Hideout": {
+    "Stunfisk": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Breloom": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Revavroom": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Skuntank": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Giovanni - Rocket Hideout": {
+    "Infernape": {
+      "kind": "fixed",
+      "level": 47
+    },
+    "Gyarados": {
+      "kind": "fixed",
+      "level": 47
+    },
+    "Kangaskhan": {
+      "kind": "fixed",
+      "level": 47
+    },
+    "Nidoking": {
+      "kind": "fixed",
+      "level": 47
+    },
+    "Orthworm": {
+      "kind": "fixed",
+      "level": 47
+    },
+    "Torterra": {
+      "kind": "fixed",
+      "level": 47
+    }
+  },
+  "Channeler Ruth": {
+    "Pincurchin": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Grimmsnarl": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Cresselia": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Drifblim": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Polteageist": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ghost": {
+    "Marowak-Alola": {
+      "kind": "fixed",
+      "level": 58
+    }
+  },
+  "Rocket Grunt 1 - Pokemon Tower": {
+    "Pelipper": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Arctovish": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mr. Rime": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ninetales-Alola": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Overqwil": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Rocket Grunt 2 - Pokemon Tower": {
+    "Klefki": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Braviary": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dragalge": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Honchkrow": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Obstagoon": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Rocket Grunt 3 - Pokemon Tower": {
+    "Slurpuff": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Golurk": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hydreigon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Magnezone": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Primarina": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Silph Co. (Bulbasaur)": {
+    "Azelf": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Celesteela": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Darmanitan": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Electivire": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gorebyss": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Venusaur": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Silph Co. (Charmander)": {
+    "Azelf": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Celesteela": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Charizard": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Electivire": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gorebyss": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Jumpluff": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Silph Co. (Squirtle)": {
+    "Azelf": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Blastoise": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Celesteela": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Darmanitan": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Electivire": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Jumpluff": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Rocket Admin Archer & Rocket Admin Ariana - Silph Co.": {
+    "Articuno-Galar": {
+      "kind": "fixed",
+      "level": 55
+    },
+    "Gholdengo": {
+      "kind": "fixed",
+      "level": 55
+    },
+    "Houndoom": {
+      "kind": "fixed",
+      "level": 56
+    },
+    "Incineroar": {
+      "kind": "fixed",
+      "level": 55
+    },
+    "Mawile": {
+      "kind": "fixed",
+      "level": 56
+    },
+    "Primarina": {
+      "kind": "fixed",
+      "level": 55
+    }
+  },
+  "Brendan - Silph Co.": {
+    "Masquerain": {
+      "kind": "fixed",
+      "level": 55
+    },
+    "Exploud": {
+      "kind": "fixed",
+      "level": 55
+    },
+    "Sceptile": {
+      "kind": "fixed",
+      "level": 55
+    }
+  },
+  "Giovanni - Silph Co.": {
+    "Mamoswine": {
+      "kind": "fixed",
+      "level": 57
+    },
+    "Dracovish": {
+      "kind": "fixed",
+      "level": 57
+    },
+    "Excadrill": {
+      "kind": "fixed",
+      "level": 57
+    },
+    "Garchomp": {
+      "kind": "fixed",
+      "level": 57
+    },
+    "Garganacl": {
+      "kind": "fixed",
+      "level": 57
+    },
+    "Gyarados": {
+      "kind": "fixed",
+      "level": 57
+    }
+  },
+  "(Optional) Ace Trainer Cole": {
+    "Druddigon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Centiskorch": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ferrothorn": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Landorus-Therian": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Moltres-Galar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tapu Fini": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Beauty Sam": {
+    "Tapu Koko": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Flapple": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hitmonlee": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Vaporeon": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Beauty Shelly": {
+    "Dodrio": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Appletun": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Cinderace": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Klinklang": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Chuck": {
+    "Cobalion": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Annihilape": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gallade": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kommo-o": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sneasler": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zamazenta-Crowned": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gym Leader Sabrina": {
+    "Tapu Fini": {
+      "kind": "fixed",
+      "level": 59
+    },
+    "Camerupt": {
+      "kind": "fixed",
+      "level": 59
+    },
+    "Glastrier": {
+      "kind": "fixed",
+      "level": 59
+    },
+    "Iron Hands": {
+      "kind": "fixed",
+      "level": 59
+    },
+    "Jellicent": {
+      "kind": "fixed",
+      "level": 59
+    },
+    "Magearna": {
+      "kind": "fixed",
+      "level": 59
+    }
+  },
+  "(Optional) Dumass Kid": {
+    "Beartic": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Frosmoth": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Goodra": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Scizor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Swampert": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zapdos": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Rocker Luca": {
+    "Rotom-Frost": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Blastoise": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Nidoqueen": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Tornadus": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Walrein": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Yanmega": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Camper Justin": {
+    "Darmanitan-Galar": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Cetitan": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Conkeldurr": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Gengar": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Fisherman Andrew": {
+    "Froslass": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Barbaracle": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Baxcalibur": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Bird Keeper Sebastian": {
+    "Landorus-Therian": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Blaziken": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Charizard": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Togekiss": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Tropius": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Picknicker Susie": {
+    "Shiftry": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Alcremie": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Goodra": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Heatran": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Sylveon": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Picknicker Alma": {
+    "Krookodile": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Altaria": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Chandelure": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Chansey": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Tangrowth": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Beauty Lola & Beauty Sheila": {
+    "Cherrim": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Florges": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Venusaur": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Goodra": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Bouffalant": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Zebstrika": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Bird Keeper Perry": {
+    "Rhyperior": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Dragapult": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Mew": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Rapidash": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Sunflora": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Biker Jared": {
+    "Crustle": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Camerupt": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Eelektross": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Leavanny": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Mamoswine": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Bird Keeper Robert": {
+    "Exeggutor": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Archeops": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Druddigon": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Emboar": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Jolteon": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "(Optional) Ace Trainer Haley": {
+    "Silvally-Fairy": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Cursola": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Escavalier": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hawlucha": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sandaconda": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Starmie": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Biker Lao": {
+    "Mienshao": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Heliolisk": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Dugtrio-Alola": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Cue Ball Koji": {
+    "Kingler": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Dracozolt": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Cue Ball Luke": {
+    "Zygarde-10%": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Golem": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Hariyama": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Biker Ruben": {
+    "Accelgor": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Excadrill": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Gigalith": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Lopunny": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Roserade": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Cue Ball Camron": {
+    "Swampert": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Aerodactyl": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Cacturne": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Garchomp": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Scizor": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Biker Hideo": {
+    "Stunfisk": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Aron": {
+      "kind": "fixed",
+      "level": 1
+    },
+    "Beedrill": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Dracovish": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Greninja": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Rotom-Heat": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Biker William": {
+    "Magnezone": {
+      "kind": "cap",
+      "offset": -3
+    },
+    "Bisharp": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Salamence": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Starmie": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Whiscash": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Bird Keeper Jacob": {
+    "Cramorant-Gorging": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Decidueye": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Empoleon": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Nidoqueen": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Porygon2": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "(Optional) Tamer Ramiro": {
+    "Regice": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Milotic": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Dragonite": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Lapras": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Latias": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Ace Trainer Wilton": {
+    "Dragapult": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Kabutops": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Kilowattrel": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Omastar": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Pinsir": {
+      "kind": "cap",
+      "offset": -2
+    }
+  },
+  "Brendan - Safari Zone": {
+    "Gengar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Deoxys-Attack": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Nihilego": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sceptile": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tapu Koko": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Urshifu-Rapid-Strike": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Brock (Rematch)": {
+    "Terrakion": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Aerodactyl": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Empoleon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Treads": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Landorus": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zygarde": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Misty (Rematch)": {
+    "Iron Bundle": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gyarados": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Jugulis": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kingdra": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Palafin-Hero": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Thundurus-Therian": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Lt. Surge (Rematch)": {
+    "Pawmot": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Hands": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Moth": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Thorns": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Manectric": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Miraidon": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Erika (Rematch)": {
+    "Meowscarada": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ampharos": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hawlucha": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kartana": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Magearna": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Serperior": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Juggler Kayden": {
+    "Mr. Mime": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Electrode": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hatterene": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Silvally": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Turtonator": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Volcanion": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gym Leader Koga": {
+    "Tapu Lele": {
+      "kind": "fixed",
+      "level": 68
+    },
+    "Chi-Yu": {
+      "kind": "fixed",
+      "level": 68
+    },
+    "Hoopa-Unbound": {
+      "kind": "fixed",
+      "level": 68
+    },
+    "Krookodile": {
+      "kind": "fixed",
+      "level": 68
+    },
+    "Nidoking": {
+      "kind": "fixed",
+      "level": 68
+    },
+    "Toxtricity": {
+      "kind": "fixed",
+      "level": 68
+    }
+  },
+  "(Optional) Dumass Jojo Fan": {
+    "Hoopa-Unbound": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Aegislash-Shield": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Celebi": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ferrothorn": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Machamp": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Simisear": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Pryce - Team 1": {
+    "Jynx": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arctozolt": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Clefable": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Cloyster": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Glalie": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kyurem-Black": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Pryce - Team 2": {
+    "Sandslash-Alola": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arctovish": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Clefable": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Glalie": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kyurem-Black": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Reuniclus": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "May": {
+    "Aggron": {
+      "kind": "fixed",
+      "level": 73
+    },
+    "Blaziken": {
+      "kind": "fixed",
+      "level": 73
+    },
+    "Jumpluff": {
+      "kind": "fixed",
+      "level": 73
+    },
+    "Regieleki": {
+      "kind": "fixed",
+      "level": 73
+    },
+    "Slowbro": {
+      "kind": "fixed",
+      "level": 73
+    },
+    "Snorlax": {
+      "kind": "fixed",
+      "level": 73
+    }
+  },
+  "(Optional) Jasmine": {
+    "Gliscor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Aggron": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Genesect": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Magnezone": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Necrozma-Dusk-Mane": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tapu Bulu": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Scientist Ted": {
+    "Froslass": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Emboar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Flygon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Leafeon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Pidgeot": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Samurott-Hisui": {
+      "kind": "cap",
+      "offset": -1
+    }
+  },
+  "Burglar Lewis": {
+    "Arcanine": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Rillaboom": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Articuno-Galar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Drapion": {
+      "kind": "cap",
+      "offset": -1
+    },
+    "Lopunny": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Spectrier": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Derek": {
+    "Zapdos-Galar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arcanine-Hisui": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Centiskorch": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Delphox": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Rhyperior": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Lucy": {
+    "Lycanroc": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Charizard": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Darmanitan": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gliscor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ursaluna": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Zac": {
+    "Cinderace": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Salamence": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Braviary-Hisui": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Excadrill": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Volcarona": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gym Leader Blaine": {
+    "Sandy Shocks": {
+      "kind": "fixed",
+      "level": 76
+    },
+    "Charizard": {
+      "kind": "fixed",
+      "level": 76
+    },
+    "Great Tusk": {
+      "kind": "fixed",
+      "level": 76
+    },
+    "Ho-Oh": {
+      "kind": "fixed",
+      "level": 76
+    },
+    "Venusaur": {
+      "kind": "fixed",
+      "level": 76
+    },
+    "Walking Wake": {
+      "kind": "fixed",
+      "level": 76
+    }
+  },
+  "Rocket Grunt 1 - Cerulean Cave": {
+    "Glimmora": {
+      "kind": "cap",
+      "offset": -2
+    },
+    "Blissey": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Garbodor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mandibuzz": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Slowbro": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tangrowth": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Rocket Grunt 2 - Cerulean Cave": {
+    "Grimmsnarl": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Annihilape": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Espathra": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kingambit": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sharpedo": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ursaring": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Archer - Cerulean Cave": {
+    "Ninetales": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Exeggutor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Houndoom": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Landorus-Therian": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sunflora": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ariana - Cerulean Cave": {
+    "Wailord": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Buzzwole": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Espeon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mawile": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Giovanni - Cerulean Cave": {
+    "Spiritomb": {
+      "kind": "fixed",
+      "level": 80
+    },
+    "Delphox": {
+      "kind": "fixed",
+      "level": 80
+    },
+    "Genesect": {
+      "kind": "fixed",
+      "level": 80
+    },
+    "Moltres-Galar": {
+      "kind": "fixed",
+      "level": 80
+    },
+    "Silvally-Fairy": {
+      "kind": "fixed",
+      "level": 80
+    },
+    "Mewtwo": {
+      "kind": "fixed",
+      "level": 80
+    }
+  },
+  "Lance - Cerulean Cave": {
+    "Dragapult": {
+      "kind": "fixed",
+      "level": 83
+    },
+    "Dialga": {
+      "kind": "fixed",
+      "level": 83
+    },
+    "Salamence": {
+      "kind": "fixed",
+      "level": 82
+    }
+  },
+  "(Optional) Black Belt Ketchup": {
+    "Galvantula": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Celesteela": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Cloyster": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dragapult": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Urshifu": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Urshifu-Rapid-Strike": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "(Optional) Black Belt Ketchup (Rematch)": {
+    "Necrozma": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Banette": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Magmortar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Thundurus-Therian": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Urshifu": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Urshifu-Rapid-Strike": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gym Leader Clair": {
+    "Shuckle": {
+      "kind": "fixed",
+      "level": 81
+    },
+    "Duraludon": {
+      "kind": "fixed",
+      "level": 81
+    },
+    "Eternatus": {
+      "kind": "fixed",
+      "level": 81
+    },
+    "Magearna": {
+      "kind": "fixed",
+      "level": 81
+    },
+    "Necrozma-Dusk-Mane": {
+      "kind": "fixed",
+      "level": 81
+    },
+    "Roaring Moon": {
+      "kind": "fixed",
+      "level": 81
+    }
+  },
+  "Gary - Route 22 (Bulbasaur)": {
+    "Iron Hands": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Chandelure": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hydreigon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kingambit": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Primarina": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Venusaur": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Route 22 (Charmander)": {
+    "Charizard": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Garchomp": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Gliscor": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Latias": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sunflora": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zamazenta-Crowned": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Route 22 (Squirtle)": {
+    "Zapdos": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Basculegion": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Blastoise": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Celesteela": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Ferrothorn": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Goodra": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Brendan - Route 23": {
+    "Tyrantrum": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Empoleon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Exploud": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Landorus": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Marowak-Alola": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Sceptile": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Naomi": {
+    "Maushold": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Absol": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Blacephalon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Galvantula": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Shedinja": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Veluza": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Ronaldo": {
+    "Cyclizar": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Crobat": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Flygon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hatterene": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kingler": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Volcanion": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer George": {
+    "Metagross": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Espeon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Pangoro": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Pinsir": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Starmie": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tauros": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Caroline": {
+    "Lopunny": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Bellossom": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Latias": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Morpeko": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Simisear": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Stakataka": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Colby": {
+    "Arcanine": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Diancie": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Grapploct": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Leaves": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mismagius": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Muk-Alola": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Alexa": {
+    "Clefable": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dondozo": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Infernape": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Treads": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mew": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mienshao": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Ace Trainer Ray & Ace Trainer Tyra": {
+    "Scrafty": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Copperajah": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dragalge": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Darmanitan": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Runerigus": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Vikavolt": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Lorelei - Rain Team": {
+    "Ludicolo": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Bundle": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dragonite": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Genesect": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Palkia": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Swampert": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Lorelei - Snow Team": {
+    "Glaceon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Landorus-Therian": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Abomasnow": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Chien-Pao": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Kyurem-White": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Tapu Fini": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Bruno - Team 1": {
+    "Infernape": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Valiant": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Lucario": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Necrozma-Dusk-Mane": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zacian-Crowned": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zeraora": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Bruno - Team 2": {
+    "Urshifu": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Hawlucha": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Iron Valiant": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Medicham": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Necrozma-Dusk-Mane": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Zacian-Crowned": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Agatha": {
+    "Krookodile": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Calyrex-Shadow": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Flutter Mane": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Mewtwo": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Victini": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Yveltal": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Lance": {
+    "Glimmora": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arceus-Fairy": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dialga-Primal": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Dragonite": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Melmetal": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Rayquaza": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Champion (Bulbasaur)": {
+    "Kyogre-Primal": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arceus-Steel": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Eternatus-Eternamax": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Swampert": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Walking Wake": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Xerneas": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Champion (Charmander)": {
+    "Groudon-Primal": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arceus-Ground": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Eternatus-Eternamax": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Houndoom": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Koraidon": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Xerneas": {
+      "kind": "cap",
+      "offset": 0
+    }
+  },
+  "Gary - Champion (Squirtle)": {
+    "Kyogre-Primal": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Arceus": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Eternatus-Eternamax": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Necrozma-Ultra": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Swampert": {
+      "kind": "cap",
+      "offset": 0
+    },
+    "Walking Wake": {
+      "kind": "cap",
+      "offset": 0
+    }
+  }
+}

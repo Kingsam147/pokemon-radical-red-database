@@ -243,7 +243,36 @@ const clearMyBoxes = async (req, res) => {
   });
 };
 
+const setAllBoxLevels = async (req, res) => {
+  const userId = req.userId;
+  const level = req.body ? req.body.level : undefined;
+  if (!Number.isInteger(level) || level < 1 || level > 100)
+    return res.status(400).json({ message: 'level must be an integer from 1 to 100' });
+
+  try {
+    const boxes = await BoxRepository.loadAll(userId);
+    let pokemonCount = 0;
+    boxes.forEach((box) => {
+      box.listPokemon().forEach((entity) => {
+        entity.changeLevel(level);
+        pokemonCount += 1;
+      });
+    });
+    await BoxRepository.saveAll(userId, boxes);
+    await BoxRepository.invalidateAll(userId);
+
+    logger.info(USER_ACTION_EVENTS.BOX_LEVELS_SET, { userId, level, pokemonCount });
+    return res.status(200).json({
+      message: `Set ${pokemonCount} Pokemon in my boxes to level ${level}`,
+      allBoxes: boxes.map(hydrateBox),
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({ message: error.message || 'failed to set box levels' });
+  }
+};
+
 module.exports = {
+  setAllBoxLevels,
   getAllMyBoxes,
   getBoxCount,
   findBox,

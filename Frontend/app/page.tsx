@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react"
 import { Pokemon, Teams, Box, TrainerInfo, Abilities, Items, Natures, PokemonMoves, PokemonTypes, PokemonStatuses } from "@/lib/utils/types.ts"
-import { addPokemon, fetchBoxCount, loadSingleBox, resolveSingleBox } from "@/lib/api/boxes"
+import { addPokemon, fetchBoxCount, loadSingleBox, resolveSingleBox, setAllBoxLevels } from "@/lib/api/boxes"
+import { levelBox, levelP2Bench, teamToBench, withLevel } from "@/lib/battle/levelCap"
+import { useLevelCap } from "@/lib/hooks/useLevelCap"
 import { MOVES_OPTIONS, ABILITY_OPTIONS, ITEMS_OPTIONS, NATURE_OPTIONS, TYPE_OPTIONS, STATUS_OPTIONS, MISC_VERSION } from "@/lib/api/misc"
 import { loadMyTeams, loadEnemyTeams, removeTeam, saveFullTeam } from "@/lib/api/teams"
 import { isUnsavedP1Selection, readGuestPikachuRemoved, markGuestPikachuRemoved, shouldInjectGuestStarterPikachu } from "@/lib/utils/guestStarterPikachuGuards"
@@ -73,6 +75,16 @@ export default function PokemonBattleSimulator() {
     p1Hazards: field.p1Hazards,
     p2Hazards: field.p2Hazards,
   })
+  const levelCap = useLevelCap()
+
+  // Re-levels the P2 bench when the cap changes, and once the trainer teams (and
+  // their levelRules) finish loading -- the initial load builds its bench from a
+  // closure that may predate the stored cap being read.
+  useEffect(() => {
+    bench.setPlayer2Bench((prev) =>
+      levelP2Bench(prev, teams.p2OriginalTeams[teams.p2SelectedTeamIndex], levelCap.levelCap))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [levelCap.levelCap, teams.p2OriginalTeams])
 
   // on initial load
   useEffect(() => {
@@ -240,13 +252,7 @@ export default function PokemonBattleSimulator() {
         const firstTeamKey = Object.keys(resolvedP2Teams)[0]
         if (firstTeamKey) {
           teams.setP2SelectedTeamIndex(firstTeamKey)
-          const firstTeam = resolvedP2Teams[firstTeamKey]
-          const slots = Object.entries(firstTeam)
-            .filter(([k, v]) => k !== "trainerInfo" && v !== null)
-            .map(([_, v]) => v as Pokemon)
-          const initialBench: (Pokemon | null)[] = Array(6).fill(null)
-          slots.forEach((p, i) => { initialBench[i] = p })
-          bench.setPlayer2Bench(initialBench)
+          bench.setPlayer2Bench(teamToBench(resolvedP2Teams[firstTeamKey], levelCap.levelCap))
         }
         setIsP2Loading(false)
       } catch (err) {
@@ -275,6 +281,23 @@ export default function PokemonBattleSimulator() {
   }, [isLoading, isAuthenticated])
 
   // --- cross-cutting handlers ---
+
+  // Boxes that are not loaded yet (null placeholders) are skipped here; they come
+  // back from the server already at the new level. The guest starter Pikachu only
+  // lives client-side, so it is re-leveled here too.
+  const handleSetAllP1Levels = async (level: number): Promise<boolean> => {
+    try {
+      const response = await setAllBoxLevels(level)
+      boxManager.setP1Boxes((prev) => prev.map((box) => (box ? levelBox(box, level) : box)))
+      boxManager.setOriginalPokemon((prev) => levelBox(prev, level))
+      bench.setPlayer1Bench((prev) => prev.map((pokemon) => (pokemon ? withLevel(pokemon, level) : pokemon)))
+      toast.success(response.message)
+      return true
+    } catch (err) {
+      toast.error(`Failed to set P1 levels: ${err}`)
+      return false
+    }
+  }
 
   const handleTeamChange = (player: 1 | 2, teamName: string) => {
     if (player === 1) {
@@ -306,12 +329,7 @@ export default function PokemonBattleSimulator() {
         field.setDoublesType("None")
       }
       if (originalTeam) {
-        const slots = Object.entries(originalTeam)
-          .filter(([k, v]) => k !== "trainerInfo" && v !== null)
-          .map(([_, v]) => v as Pokemon)
-        const newBench: (Pokemon | null)[] = Array(6).fill(null)
-        slots.forEach((p, i) => { newBench[i] = p })
-        bench.setPlayer2Bench(newBench)
+        bench.setPlayer2Bench(teamToBench(originalTeam, levelCap.levelCap))
       }
     }
   }
@@ -385,24 +403,13 @@ export default function PokemonBattleSimulator() {
       field.setDoublesType("None")
     }
     if (originalTeam) {
-      const slots = Object.entries(originalTeam)
-        .filter(([k, v]) => k !== "trainerInfo" && v !== null)
-        .map(([_, v]) => v as Pokemon)
-      const newBench: (Pokemon | null)[] = Array(6).fill(null)
-      slots.forEach((p, i) => { newBench[i] = p })
-      bench.setPlayer2Bench(newBench)
+      bench.setPlayer2Bench(teamToBench(originalTeam, levelCap.levelCap))
       teams.setP2Teams(prev => ({
         ...prev,
         [newKey]: JSON.parse(JSON.stringify(originalTeam))
       }))
     } else {
-      const team = teams.p2Teams[newKey]
-      const slots = Object.entries(team)
-        .filter(([k, v]) => k !== "trainerInfo" && v !== null)
-        .map(([_, v]) => v as Pokemon)
-      const newBench: (Pokemon | null)[] = Array(6).fill(null)
-      slots.forEach((p, i) => { newBench[i] = p })
-      bench.setPlayer2Bench(newBench)
+      bench.setPlayer2Bench(teamToBench(teams.p2Teams[newKey], levelCap.levelCap))
     }
   }
 
@@ -663,7 +670,16 @@ export default function PokemonBattleSimulator() {
       />
       <main className="flex-1 overflow-auto">
         <div className="container mx-auto p-4 space-y-6">
-          <Header battleMode={field.battleMode} setBattleMode={field.setBattleMode} sidebarOpen={ui.sidebarOpen} setSidebarOpen={ui.setSidebarOpen} />
+          <Header
+            battleMode={field.battleMode}
+            setBattleMode={field.setBattleMode}
+            sidebarOpen={ui.sidebarOpen}
+            setSidebarOpen={ui.setSidebarOpen}
+            levelCapInput={levelCap.levelCapInput}
+            setLevelCapInput={levelCap.setLevelCapInput}
+            levelCap={levelCap.levelCap}
+            onSetAllP1Levels={handleSetAllP1Levels}
+          />
           <TurnEditor healTeam={healTeam} player1Active={player1Active} player2Active={player2Active} />
 
           <div className="flex flex-row items-start justify-center w-full flex-nowrap">

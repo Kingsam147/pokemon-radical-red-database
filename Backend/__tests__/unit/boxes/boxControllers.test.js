@@ -11,7 +11,7 @@ const createFromImportText = require('../../../pokemon/createFromImportText');
 const HydrationService = require('../../../pokemon/HydrationService');
 const { checkMega } = require('../../../forms/checkMega');
 const {
-  getAllMyBoxes, findBox, addBox, addToBox, findInBox, deleteInBox, updateInBox, clearMyBox,
+  getAllMyBoxes, findBox, addBox, addToBox, findInBox, deleteInBox, updateInBox, clearMyBox, setAllBoxLevels,
 } = require('../../../boxes/boxControllers');
 
 const mockRes = () => {
@@ -168,5 +168,56 @@ describe('boxControllers.addToBox (regression test for the same-batch duplicate 
     expect(box.hasPokemon('Ditto')).toBe(true);
     expect(box.size).toBe(1);
     expect(BoxRepository.saveAll).toHaveBeenCalled();
+  });
+});
+
+describe('boxControllers.setAllBoxLevels', () => {
+  test('moves every Pokemon in every box to the requested level and saves once', async () => {
+    const firstBox = new BoxEntity([fakeEntity('Ditto'), fakeEntity('Eevee')]);
+    const secondBox = new BoxEntity([fakeEntity('Pikachu')]);
+    BoxRepository.loadAll.mockResolvedValue([firstBox, secondBox]);
+
+    const res = mockRes();
+    await setAllBoxLevels({ userId: 'user-1', body: { level: 47 } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    const levels = [firstBox, secondBox].flatMap((box) => box.listPokemon().map((entity) => entity.level));
+    expect(levels).toEqual([47, 47, 47]);
+    expect(BoxRepository.saveAll).toHaveBeenCalledTimes(1);
+    expect(BoxRepository.saveAll).toHaveBeenCalledWith('user-1', [firstBox, secondBox]);
+    expect(BoxRepository.invalidateAll).toHaveBeenCalledWith('user-1');
+    expect(res.json.mock.calls[0][0].allBoxes).toEqual([
+      { Ditto: { hydrated: 'Ditto' }, Eevee: { hydrated: 'Eevee' } },
+      { Pikachu: { hydrated: 'Pikachu' } },
+    ]);
+  });
+
+  test.each([[0], [101], [12.5], ['50'], [undefined]])('rejects level %p with 400 without touching any box', async (level) => {
+    const res = mockRes();
+    await setAllBoxLevels({ userId: 'user-1', body: { level } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(BoxRepository.loadAll).not.toHaveBeenCalled();
+    expect(BoxRepository.saveAll).not.toHaveBeenCalled();
+  });
+
+  test('succeeds with an empty box list for a user who has no boxes yet', async () => {
+    BoxRepository.loadAll.mockResolvedValue([]);
+
+    const res = mockRes();
+    await setAllBoxLevels({ userId: 'user-1', body: { level: 30 } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json.mock.calls[0][0].allBoxes).toEqual([]);
+  });
+
+  test('returns 500 instead of throwing when saving fails', async () => {
+    BoxRepository.loadAll.mockResolvedValue([new BoxEntity([fakeEntity('Ditto')])]);
+    BoxRepository.saveAll.mockRejectedValueOnce(new Error('db down'));
+
+    const res = mockRes();
+    await setAllBoxLevels({ userId: 'user-1', body: { level: 30 } }, res);
+
+    expect(res.status).toHaveBeenCalledWith(500);
   });
 });

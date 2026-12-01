@@ -128,12 +128,17 @@ export interface Box {
   [key: string]: Pokemon | null
 }
 
+export type LevelRule =
+  | { kind: "cap", offset: number }
+  | { kind: "fixed", level: number }
+
 export interface TrainerInfo {
-  name: string, 
-  rules: string, 
-  format: string, 
-  partner: string, 
+  name: string,
+  rules: string,
+  format: string,
+  partner: string,
   myPartner: string
+  levelRules?: Record<string, LevelRule>
 }
 
 export interface Team {

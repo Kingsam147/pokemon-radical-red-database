@@ -9,7 +9,39 @@
 }
 
 .header-auth-section {
-  @apply flex items-center gap-2;
+  @apply flex flex-wrap items-center justify-end gap-2;
+}
+
+.header-level-cap {
+  @apply flex items-center gap-2 mr-2;
+}
+
+.header-level-cap-label {
+  @apply text-sm font-medium text-muted-foreground whitespace-nowrap;
+}
+
+.header-level-cap-input {
+  @apply h-8 w-16 rounded-md border border-input bg-background px-2 text-sm text-center transition-colors duration-200;
+}
+
+.header-level-cap-input:focus-visible {
+  @apply outline-none ring-2 ring-ring;
+}
+
+.header-level-cap-input[aria-invalid="true"] {
+  @apply border-destructive;
+}
+
+.header-set-levels-button {
+  @apply cursor-pointer whitespace-nowrap transition-colors duration-200 disabled:cursor-not-allowed;
+}
+
+.header-confirm-actions {
+  @apply flex justify-end gap-2;
+}
+
+.header-confirm-button {
+  @apply cursor-pointer transition-opacity duration-200 disabled:cursor-not-allowed;
 }
 
 .header-login-button {

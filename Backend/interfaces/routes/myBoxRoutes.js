@@ -1,10 +1,14 @@
-const express = require('express'); 
-const router = express.Router(); 
+const express = require('express');
+const router = express.Router();
 
 const { getAllMyBoxes, getBoxCount, findBox, addBox, removeBox,
     addToBox, findInBox, deleteInBox, updateInBox, clearMyBox,
-    clearMyBoxes}
+    clearMyBoxes, setAllBoxLevels}
     = require('../../boxes/boxControllers');
+const { writeLimiter } = require('../../infrastructure/rateLimit/rateLimiter');
+
+// Registered before '/:index' so "levels" is never parsed as a box index.
+router.patch('/levels', writeLimiter, setAllBoxLevels)
 
 router.route('/')
     .get(getAllMyBoxes)

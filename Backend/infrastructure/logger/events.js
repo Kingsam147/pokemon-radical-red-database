@@ -19,6 +19,7 @@ const USER_ACTION_EVENTS = {
   BOX_REMOVED: 'user.box.removed',
   BOX_CLEARED: 'user.box.cleared',
   BOX_CLEARED_ALL: 'user.box.cleared_all',
+  BOX_LEVELS_SET: 'user.box.levels_set',
   POKEMON_IMPORTED: 'user.pokemon.imported',
   POKEMON_DELETED: 'user.pokemon.deleted',
   POKEMON_UPDATED: 'user.pokemon.updated',

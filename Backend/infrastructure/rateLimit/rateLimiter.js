@@ -54,4 +54,15 @@ const guestInitLimiter = rateLimit({
   handler: onLimitReached,
 });
 
-module.exports = { globalLimiter, guestInitLimiter };
+// 30 requests per minute — bulk write endpoints that rewrite every box at once
+const writeLimiter = rateLimit({
+  windowMs: 60_000,
+  max: isTestEnv ? 5000 : 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  passOnStoreError: true,
+  store: makeStore('rl:write:'),
+  handler: onLimitReached,
+});
+
+module.exports = { globalLimiter, guestInitLimiter, writeLimiter };
