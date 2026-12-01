@@ -45,7 +45,7 @@ export const useSwitchInScores = ({
 
   const singlesAttacker = isDoubles ? null : myActives[0]
   const candidates = singlesAttacker
-    ? buildSwitchInCalcCandidates(singlesAttacker, PLAYER_1_ACTIVE_SLOT, player2Bench, p1Hazards, p2Hazards, activeEffects)
+    ? buildSwitchInCalcCandidates(singlesAttacker, player2Bench, p1Hazards, p2Hazards, activeEffects)
     : []
   const candidatesSignature = candidates.map(candidate => candidate.cacheKey).join("|")
 

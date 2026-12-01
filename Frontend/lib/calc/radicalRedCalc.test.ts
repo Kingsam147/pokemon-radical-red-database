@@ -41,7 +41,6 @@ const cases: GoldenCase[] = [
       basePower: 90, type: 'Water', category: 'Physical', flags: { contact: 1 },
     },
     field: { gameType: 'Singles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [42, 42, 42, 43, 43, 44, 45, 45, 45, 46, 46, 47, 48, 48, 48, 49],
       minDamage: 42,
@@ -74,7 +73,6 @@ const cases: GoldenCase[] = [
       basePower: 90, type: 'Fairy', category: 'Physical', flags: { contact: 1 },
     },
     field: { gameType: 'Singles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [46, 46, 48, 48, 48, 49, 49, 51, 51, 51, 52, 52, 52, 54, 54, 55],
       minDamage: 46,
@@ -107,7 +105,6 @@ const cases: GoldenCase[] = [
       basePower: 75, type: 'Ice', category: 'Physical', flags: { contact: 1, punch: 1 },
     },
     field: { gameType: 'Singles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46],
       minDamage: 39,
@@ -140,7 +137,6 @@ const cases: GoldenCase[] = [
       basePower: 100, type: 'Water', category: 'Physical', flags: { contact: 1 },
     },
     field: { gameType: 'Singles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [45, 45, 46, 47, 48, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53, 54],
       minDamage: 45,
@@ -173,7 +169,6 @@ const cases: GoldenCase[] = [
       basePower: 100, type: 'Ground', category: 'Physical', flags: {}, target: 'allAdjacent',
     },
     field: { gameType: 'Doubles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [53, 54, 54, 55, 56, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63],
       minDamage: 53,
@@ -206,7 +201,6 @@ const cases: GoldenCase[] = [
       basePower: 120, type: 'Grass', category: 'Special', flags: {},
     },
     field: { gameType: 'Singles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [660, 666, 674, 680, 690, 698, 704, 714, 720, 728, 738, 744, 752, 758, 768, 776],
       minDamage: 660,
@@ -239,7 +233,6 @@ const cases: GoldenCase[] = [
       basePower: 110, type: 'Ice', category: 'Special', flags: {}, target: 'allAdjacentFoes',
     },
     field: { gameType: 'Doubles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41],
       minDamage: 34,
@@ -272,7 +265,6 @@ const cases: GoldenCase[] = [
       basePower: 150, type: 'Fire', category: 'Special', flags: {},
     },
     field: { gameType: 'Singles' },
-    abilityToggles: {},
     expected: {
       damage: [204, 204, 204, 208, 208, 216, 216, 216, 220, 220, 228, 228, 228, 232, 232, 240],
       minDamage: 204,
@@ -305,7 +297,6 @@ const cases: GoldenCase[] = [
       basePower: 65, type: 'Poison', category: 'Special', flags: {},
     },
     field: { gameType: 'Singles' },
-    abilityToggles: {},
     expected: {
       damage: [74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88],
       minDamage: 74,
@@ -338,7 +329,6 @@ const cases: GoldenCase[] = [
       basePower: 90, type: 'Fire', category: 'Special', flags: {},
     },
     field: { gameType: 'Singles' },
-    abilityToggles: {},
     expected: {
       damage: [336, 340, 348, 348, 352, 360, 360, 364, 372, 372, 376, 384, 384, 388, 396, 400],
       minDamage: 336,
@@ -374,7 +364,6 @@ const cases: GoldenCase[] = [
       gameType: 'Singles',
       defenderSide: { isLightScreen: true },
     },
-    abilityToggles: {},
     expected: {
       damage: [114, 114, 116, 116, 120, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132, 134],
       minDamage: 114,
@@ -411,7 +400,6 @@ const cases: GoldenCase[] = [
       basePower: 75, type: 'Fighting', category: 'Physical', flags: { contact: 1 },
     },
     field: { gameType: 'Singles' },
-    abilityToggles: {},
     expected: {
       damage: [114, 116, 118, 118, 120, 122, 122, 124, 126, 126, 128, 130, 130, 132, 134, 136],
       minDamage: 114,
@@ -444,7 +432,6 @@ const cases: GoldenCase[] = [
       basePower: 60, type: 'Fire', category: 'Special', flags: {},
     },
     field: { gameType: 'Singles', weather: 'Rain', terrain: 'Grassy' },
-    abilityToggles: {},
     expected: {
       damage: [21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25],
       minDamage: 21,
@@ -480,7 +467,6 @@ const cases: GoldenCase[] = [
       gameType: 'Singles', weather: 'Rain', terrain: 'Grassy',
       attackerSide: { isFlowerGift: true },
     },
-    abilityToggles: {},
     expected: {
       damage: [61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72, 72, 73],
       minDamage: 61,
@@ -516,7 +502,6 @@ const cases: GoldenCase[] = [
       gameType: 'Singles',
       defenderSide: { isFriendGuard: true },
     },
-    abilityToggles: {},
     expected: {
       damage: [171, 171, 174, 174, 180, 180, 180, 183, 183, 189, 189, 192, 192, 198, 198, 201],
       minDamage: 171,
@@ -569,7 +554,6 @@ const basePayload: CalcInput = {
     basePower: 90, type: 'Fairy', category: 'Physical', flags: { contact: 1 },
   },
   field: { gameType: 'Singles' },
-  abilityToggles: {},
 };
 
 const calculateAtHp = (currentHP: number, overrides: KOOverrides = {}) => calculateDamage({
@@ -665,6 +649,7 @@ const buildReferencePokemon = (pokemon: CalcPokemon) => new Pokemon(gen, pokemon
   boosts: pokemon.boosts,
   item: (pokemon.item && knownItems.has(pokemon.item) ? pokemon.item : "") as ReferenceOptions["item"],
   ability: (pokemon.ability && knownAbilities.has(pokemon.ability) ? pokemon.ability : "No Ability") as ReferenceOptions["ability"],
+  abilityOn: pokemon.abilityOn,
   gender: pokemon.gender as ReferenceOptions["gender"],
   originalCurHP: pokemon.currentHP,
 })
@@ -694,13 +679,13 @@ const matchup = (changes: {
   defender?: Partial<CalcPokemon>
   move?: CalcInput["move"]
   field?: CalcField
-  abilityToggles?: Record<string, boolean>
+  opposingIntimidateCount?: number
 }): CalcInput => ({
   attacker: { ...typhlosionAttacker, item: "No Item", ...changes.attacker },
   defender: { ...abomasnowDefender, ...changes.defender },
   move: changes.move ?? flamethrower,
   field: changes.field ?? { gameType: "Singles" },
-  abilityToggles: changes.abilityToggles ?? {},
+  opposingIntimidateCount: changes.opposingIntimidateCount,
 })
 
 describe("Radical Red attacker abilities", () => {
@@ -736,15 +721,51 @@ describe("Radical Red attacker abilities", () => {
   })
 
   test.each([
-    ["Illusion", "illusion", flamethrower, 1.3],
-    ["Bull Rush", "bullRush", megahorn, 1.2],
-    ["Quill Rush", "quillRush", megahorn, 2],
-  ])("%s only boosts damage while its toggle is on", (ability, toggle, move, modifier) => {
-    const toggledOff = matchup({ attacker: { ability }, move, abilityToggles: { [toggle]: false } })
-    const toggledOn = matchup({ attacker: { ability }, move, abilityToggles: { [toggle]: true } })
+    ["Illusion", flamethrower, 1.3],
+    ["Bull Rush", megahorn, 1.2],
+    ["Quill Rush", megahorn, 2],
+  ])("%s only boosts damage while its checkbox is on", (ability, move, modifier) => {
+    const toggledOff = matchup({ attacker: { ability, abilityOn: false }, move })
+    const toggledOn = matchup({ attacker: { ability, abilityOn: true }, move })
     const reference = referenceDamage(toggledOff)
     expect(calculateDamage(toggledOff, {}).damage).toEqual(reference)
     expect(calculateDamage(toggledOn, {}).damage).toEqual(scaled(reference, modifier))
+  })
+})
+
+describe("Intimidate", () => {
+  const withAttackStage = (input: CalcInput, stage: number): CalcInput => ({
+    ...input,
+    attacker: { ...input.attacker, boosts: { ...input.attacker.boosts, atk: stage } },
+  })
+
+  test("the defender's Intimidate lowers the attacker's Attack only while its checkbox is on", () => {
+    const switchedOff = matchup({ defender: { ability: "Intimidate", abilityOn: false }, move: megahorn })
+    const switchedOn = matchup({ defender: { ability: "Intimidate", abilityOn: true }, move: megahorn })
+    const unintimidated = matchup({ move: megahorn })
+    expect(calculateDamage(switchedOff, {}).damage).toEqual(referenceDamage(unintimidated))
+    expect(calculateDamage(switchedOn, {}).damage).toEqual(referenceDamage(withAttackStage(unintimidated, -1)))
+  })
+
+  test("in doubles, each Intimidating partner of the defender lowers Attack by one more stage", () => {
+    const base = matchup({ move: megahorn })
+    expect(calculateDamage({ ...base, opposingIntimidateCount: 1 }, {}).damage).toEqual(referenceDamage(withAttackStage(base, -1)))
+    expect(calculateDamage({ ...base, opposingIntimidateCount: 2 }, {}).damage).toEqual(referenceDamage(withAttackStage(base, -2)))
+  })
+
+  test("the partner's Intimidate stacks with the defender's own", () => {
+    const input = matchup({ defender: { ability: "Intimidate", abilityOn: true }, move: megahorn, opposingIntimidateCount: 1 })
+    expect(calculateDamage(input, {}).damage).toEqual(referenceDamage(withAttackStage(matchup({ move: megahorn }), -2)))
+  })
+
+  test("Clear Body blocks a partner's Intimidate", () => {
+    const clearBody = matchup({ attacker: { ability: "Clear Body" }, move: megahorn })
+    expect(calculateDamage({ ...clearBody, opposingIntimidateCount: 1 }, {}).damage).toEqual(referenceDamage(clearBody))
+  })
+
+  test("Defiant raises Attack instead of lowering it when a partner Intimidates", () => {
+    const defiant = matchup({ attacker: { ability: "Defiant" }, move: megahorn })
+    expect(calculateDamage({ ...defiant, opposingIntimidateCount: 1 }, {}).damage).toEqual(referenceDamage(withAttackStage(defiant, 1)))
   })
 })
 

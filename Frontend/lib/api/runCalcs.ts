@@ -98,6 +98,24 @@ export const resolveDefenderSlot = (
   return defenderBench[otherActiveSlot] ? otherActiveSlot : -1;
 };
 
+const DOUBLES_ACTIVE_SLOTS = [0, 1];
+
+// Doubles: Intimidate hits both opposing Pokemon, so the defender's partner can have
+// lowered the attacker's Attack too. Counts the other opposing active slot when its
+// Pokemon has Intimidate switched on. The defender's own Intimidate is handled by the
+// calculator itself, and singles never has a partner.
+export const countOpposingIntimidators = (
+  defenderBench: (Pokemon | null)[],
+  battleMode: "singles" | "doubles",
+  defenderSlot: number,
+): number => {
+  if (battleMode === "singles") return 0;
+  return DOUBLES_ACTIVE_SLOTS.filter(slot => {
+    const partner = defenderBench[slot];
+    return slot !== defenderSlot && partner?.ability?.name === "Intimidate" && partner.ability.toggledOn === true;
+  }).length;
+};
+
 const buildCalcCandidate = (
   player: 1 | 2,
   slotIndex: number,
@@ -110,7 +128,6 @@ const buildCalcCandidate = (
   p2Hazards: Hazards,
   activeEffects: string[],
   battleMode: "singles" | "doubles",
-  abilityToggles: Record<string, boolean>,
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
 ): CalcCandidate | null => {
@@ -125,11 +142,11 @@ const buildCalcCandidate = (
   const resultKey = `p${player}-${slotIndex}-move${idx}`;
 
   const payload = buildDamageCalcPayload(
-    pokemon, player, slotIndex,
-    defender, player === 1 ? 2 : 1, defenderIdx,
+    pokemon,
+    defender,
     { ...pokemon.moveset[idx], isCrit, isZ },
     buildField(player, p1Hazards, p2Hazards, activeEffects, battleMode),
-    abilityToggles
+    countOpposingIntimidators(defenderBench, battleMode, defenderIdx)
   );
 
   return { resultKey, cacheKey: buildCalcCacheKey(payload), payload };
@@ -147,7 +164,6 @@ export const runCalc = async (
   p2Hazards: Hazards,
   activeEffects: string[],
   battleMode: "singles" | "doubles",
-  abilityToggles: Record<string, boolean>,
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
   setDamageResults: React.Dispatch<React.SetStateAction<Record<string, DamageResult | null>>>,
@@ -156,7 +172,7 @@ export const runCalc = async (
   const candidate = buildCalcCandidate(
     player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
     p1Hazards, p2Hazards, activeEffects, battleMode,
-    abilityToggles, moveCrits, moveZPowered
+    moveCrits, moveZPowered
   );
   if (!candidate) return;
   const resultKey = candidate.resultKey;
@@ -202,7 +218,6 @@ export const runAllCalcs = async (
   p2Hazards: Hazards,
   activeEffects: string[],
   battleMode: "singles" | "doubles",
-  abilityToggles: Record<string, boolean>,
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
   setDamageResults: React.Dispatch<React.SetStateAction<Record<string, DamageResult | null>>>,
@@ -212,7 +227,7 @@ export const runAllCalcs = async (
   for (let idx = 0; idx < pokemon.moveset.length; idx++) {
     const candidate = buildCalcCandidate(
       player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
-      p1Hazards, p2Hazards, activeEffects, battleMode, abilityToggles, moveCrits, moveZPowered
+      p1Hazards, p2Hazards, activeEffects, battleMode, moveCrits, moveZPowered
     );
     if (candidate) candidates.push(candidate);
   }
@@ -283,7 +298,6 @@ export const switchInCalcKey = (switchInSlot: number, moveIndex: number): string
 // with each damaging move, with player 2's hazards hitting the Pokemon on entry.
 export const buildSwitchInCalcCandidates = (
   attacker: Pokemon,
-  attackerSlot: number,
   switchIns: (Pokemon | null)[],
   p1Hazards: Hazards,
   p2Hazards: Hazards,
@@ -296,11 +310,10 @@ export const buildSwitchInCalcCandidates = (
     attacker.moveset.forEach((move, moveIndex) => {
       if (!move || !move.name || move.name === "None" || move.category === "Status") return;
       const payload = buildDamageCalcPayload(
-        attacker, 1, attackerSlot,
-        switchIn, 2, switchInSlot,
+        attacker,
+        switchIn,
         { ...move, isCrit: false, isZ: false },
-        field,
-        {}
+        field
       );
       candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });
     });

@@ -5,7 +5,7 @@ import type { Hazards } from "@/lib/hooks/useBattleField"
 
 vi.mock("@/lib/calc/radicalRedCalc", () => ({ calculateDamage: vi.fn() }))
 
-import { runCalc, runAllCalcs, resolveDefenderSlot, buildSwitchInCalcCandidates, fetchSwitchInKOChances } from "@/lib/api/runCalcs"
+import { runCalc, runAllCalcs, resolveDefenderSlot, buildSwitchInCalcCandidates, fetchSwitchInKOChances, countOpposingIntimidators } from "@/lib/api/runCalcs"
 import { calculateDamage } from "@/lib/calc/radicalRedCalc"
 
 const stats: PokemonStats = { HP: 100, Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100 }
@@ -55,7 +55,6 @@ const commonArgs = (p1: Pokemon, p2: Pokemon) => ({
   p2Hazards: noHazards,
   activeEffects: [] as string[],
   battleMode: "singles" as const,
-  abilityToggles: {},
   moveCrits: {},
   moveZPowered: {},
 })
@@ -77,7 +76,7 @@ describe("runCalc", () => {
     const result = fakeResult("first calc")
     vi.mocked(calculateDamage).mockReturnValue(result)
 
-    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     expect(calculateDamage).toHaveBeenCalledTimes(1)
     expect(setDamageResults).toHaveBeenCalled()
@@ -85,7 +84,7 @@ describe("runCalc", () => {
     expect(updater({})).toEqual({ "p1-0-move0": result })
 
     // Second call with the identical matchup must hit the cache, not recalculate.
-    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
     expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
 
@@ -94,7 +93,7 @@ describe("runCalc", () => {
     const args = commonArgs(p1, p1)
     args.player2Bench = [null, null, null, null, null, null]
 
-    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     expect(calculateDamage).not.toHaveBeenCalled()
     expect(setDamageResults).not.toHaveBeenCalled()
@@ -137,9 +136,72 @@ describe("runCalc doubles targeting", () => {
     const args = commonArgs(attacker, enemyLeft)
     vi.mocked(calculateDamage).mockReturnValue(fakeResult("right target"))
 
-    await runCalc(1, 0, 0, attacker, 1, args.player1Bench, [enemyLeft, enemyRight, null, null, null, null], args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.abilityToggles, args.moveCrits, args.moveZPowered, vi.fn(), vi.fn())
+    await runCalc(1, 0, 0, attacker, 1, args.player1Bench, [enemyLeft, enemyRight, null, null, null, null], args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.moveCrits, args.moveZPowered, vi.fn(), vi.fn())
 
     expect(vi.mocked(calculateDamage).mock.calls[0][0].defender.name).toBe("Target-Enemy-Right")
+  })
+})
+
+describe("ability checkboxes", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  const withAbility = (pokemon: Pokemon, name: string, toggledOn: boolean): Pokemon => ({
+    ...pokemon,
+    ability: { name, description: "", toggle: true, toggledOn },
+  })
+
+  test.each([false, true])("the calc receives the checkbox state (on: %s), not whether the ability can be toggled", async (toggledOn) => {
+    const attacker = withAbility(buildPokemon(`Checkbox-Attacker-${toggledOn}`, ["Tackle"]), "Bull Rush", toggledOn)
+    const defender = withAbility(buildPokemon(`Checkbox-Defender-${toggledOn}`, ["None"]), "Intimidate", toggledOn)
+    const args = commonArgs(attacker, defender)
+    vi.mocked(calculateDamage).mockReturnValue(fakeResult("checkbox"))
+
+    await runCalc(1, 0, 0, attacker, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, vi.fn(), vi.fn())
+
+    const input = vi.mocked(calculateDamage).mock.calls[0][0]
+    expect(input.attacker.abilityOn).toBe(toggledOn)
+    expect(input.defender.abilityOn).toBe(toggledOn)
+  })
+})
+
+describe("countOpposingIntimidators", () => {
+  const intimidator = (toggledOn: boolean): Pokemon => ({
+    ...buildPokemon("Intimidator", ["None"]),
+    ability: { name: "Intimidate", description: "", toggle: true, toggledOn },
+  })
+  const plain = buildPokemon("Plain", ["None"])
+
+  test("doubles counts the defender's partner when its Intimidate is switched on", () => {
+    expect(countOpposingIntimidators([plain, intimidator(true)], "doubles", 0)).toBe(1)
+  })
+
+  test("a partner whose Intimidate checkbox is off does not count", () => {
+    expect(countOpposingIntimidators([plain, intimidator(false)], "doubles", 0)).toBe(0)
+  })
+
+  test("the defender's own Intimidate is left to the calculator, not counted again", () => {
+    expect(countOpposingIntimidators([intimidator(true), plain], "doubles", 0)).toBe(0)
+  })
+
+  test("benched Pokemon outside the two active slots never count", () => {
+    expect(countOpposingIntimidators([plain, plain, intimidator(true)], "doubles", 0)).toBe(0)
+  })
+
+  test("singles has no partner to count", () => {
+    expect(countOpposingIntimidators([plain, intimidator(true)], "singles", 0)).toBe(0)
+  })
+
+  test("runCalc sends the partner's Intimidate along when attacking the other enemy in doubles", async () => {
+    vi.clearAllMocks()
+    const attacker = buildPokemon("Partner-Attacker", ["Tackle"])
+    vi.mocked(calculateDamage).mockReturnValue(fakeResult("partner"))
+    const args = commonArgs(attacker, plain)
+
+    await runCalc(1, 0, 0, attacker, 0, args.player1Bench, [plain, intimidator(true), null, null, null, null], args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.moveCrits, args.moveZPowered, vi.fn(), vi.fn())
+
+    expect(vi.mocked(calculateDamage).mock.calls[0][0].opposingIntimidateCount).toBe(1)
   })
 })
 
@@ -159,7 +221,7 @@ describe("runAllCalcs", () => {
     const args = commonArgs(p1, p2)
     vi.mocked(calculateDamage).mockImplementation(input => fakeResult(input.move.name))
 
-    await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     expect(vi.mocked(calculateDamage).mock.calls.map(call => call[0].move.name)).toEqual(["Flamethrower", "Air Slash"])
     expect(setDamageResults).toHaveBeenCalledTimes(1)
@@ -177,7 +239,7 @@ describe("runAllCalcs", () => {
     const player2Bench = [enemyLeft, enemyRight, null, null, null, null]
     vi.mocked(calculateDamage).mockReturnValue(fakeResult("right"))
 
-    await runAllCalcs(1, 1, rightAttacker, 0, player1Bench, player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runAllCalcs(1, 1, rightAttacker, 0, player1Bench, player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     expect(vi.mocked(calculateDamage).mock.calls[0][0].attacker.name).toBe("Doubles-Right-Attacker")
     const updater = setDamageResults.mock.calls[0][0] as (prev: Record<string, DamageResult | null>) => Record<string, DamageResult | null>
@@ -190,9 +252,9 @@ describe("runAllCalcs", () => {
     const args = commonArgs(p1, p2)
     vi.mocked(calculateDamage).mockReturnValue(fakeResult("prewarmed"))
 
-    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
-    await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
@@ -207,7 +269,7 @@ describe("runAllCalcs", () => {
       return fakeResult("good")
     })
 
-    await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
+    await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     const lastUpdater = setDamageResults.mock.calls[setDamageResults.mock.calls.length - 1][0] as (prev: Record<string, DamageResult | null>) => Record<string, DamageResult | null>
     const applied = lastUpdater({})
@@ -227,7 +289,7 @@ describe("switch-in calcs (singles)", () => {
     const enemyActive = buildPokemon("Switchin-Enemy-Active-A", ["None"])
     const enemyBench = buildPokemon("Switchin-Enemy-Bench-A", ["None"])
 
-    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemyActive, null, enemyBench], noHazards, noHazards, [])
+    const candidates = buildSwitchInCalcCandidates(attacker, [enemyActive, null, enemyBench], noHazards, noHazards, [])
 
     expect(candidates.map(candidate => candidate.resultKey)).toEqual([
       "switchin-0-move0", "switchin-0-move1", "switchin-2-move0", "switchin-2-move1",
@@ -240,7 +302,7 @@ describe("switch-in calcs (singles)", () => {
     const enemy = buildPokemon("Switchin-Enemy-B", ["None"])
     const rocksOnEnemySide = { ...noHazards, sRock: true }
 
-    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, rocksOnEnemySide, [])
+    const candidates = buildSwitchInCalcCandidates(attacker, [enemy], noHazards, rocksOnEnemySide, [])
 
     expect(candidates[0].payload.field).toMatchObject({ gameType: "Singles", defenderSide: { isSR: true } })
   })
@@ -248,7 +310,7 @@ describe("switch-in calcs (singles)", () => {
   test("calculates KO results once, then serves the repeat from cache", async () => {
     const attacker = buildPokemon("Switchin-Attacker-C", ["Tackle"])
     const enemy = buildPokemon("Switchin-Enemy-C", ["None"])
-    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, noHazards, [])
+    const candidates = buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])
     const koChance = { n: 2, guaranteed: true, text: "guaranteed 2HKO" }
     vi.mocked(calculateDamage).mockReturnValue({ ...fakeResult("ko"), koChance })
 
@@ -260,7 +322,7 @@ describe("switch-in calcs (singles)", () => {
   test("a failed calculation leaves the scores without KO results instead of throwing", async () => {
     const attacker = buildPokemon("Switchin-Attacker-D", ["Tackle"])
     const enemy = buildPokemon("Switchin-Enemy-D", ["None"])
-    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, noHazards, [])
+    const candidates = buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])
     vi.spyOn(console, "error").mockImplementation(() => {})
     vi.mocked(calculateDamage).mockImplementation(() => { throw new Error("unknown species") })
 

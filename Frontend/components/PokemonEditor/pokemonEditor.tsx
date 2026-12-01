@@ -19,7 +19,6 @@ import {
     PokemonMoves,
     Gender,
     Pokemon,
-    Ability,
     DamageResult,
 } from "@/lib/utils/types";
 import { Hazards, fieldToggleRecalcSignature } from "@/lib/hooks/useBattleField";
@@ -93,7 +92,6 @@ export default function PokemonEditor({
 
     const [moveCrits, setMoveCrits] = useState<Record<string, boolean[]>>({});
     const [moveZPowered, setMoveZPowered] = useState<Record<string, boolean[]>>({});
-    const [abilityToggles] = useState<Record<string, boolean>>({});
     const [selectedMove, setSelectedMove] = useState<{ player: number, slot: number, moveIdx: number } | null>(null)
     const [damageResults, setDamageResults] = useState<Record<string, DamageResult | null>>({});
     const [calcLoadingKeys, setCalcLoadingKeys] = useState<Set<string>>(new Set());
@@ -154,12 +152,6 @@ export default function PokemonEditor({
         });
     };
 
-    const getAbilityToggle = (player: number, slotIndex: number, ability?: Ability): boolean => {
-        const key = `p${player}-${slotIndex}`;
-        if (key in abilityToggles) return abilityToggles[key];
-        return ability?.toggledOn ?? false;
-    };
-
     useEffect(() => {
         if (!isAuthenticated || !teamName || !pokemon || player !== 1) return;
 
@@ -215,12 +207,14 @@ export default function PokemonEditor({
     // Each editor shows only its own slot's damage, so it only calculates its own moves
     // against its resolved target, and re-runs when either side of that matchup changes.
     // Clicked or selected changes recalculate at once; when only typed numbers changed,
-    // the calculation waits for a short pause in typing.
+    // the calculation waits for a short pause in typing. In doubles the defender's
+    // partner is included too, because its Intimidate lowers this Pokemon's Attack.
+    const opposingPartner = calcBattleMode === "doubles" ? defenderBench[defenderSlot === 0 ? 1 : 0] ?? null : null;
     const instantCalcSignature = [
         instantCalcInputSignature(pokemon),
         instantCalcInputSignature(defender),
+        instantCalcInputSignature(opposingPartner),
         defenderSlot,
-        JSON.stringify(abilityToggles),
         JSON.stringify(activeEffects),
         fieldRecalcSignature,
         battleMode,
@@ -231,7 +225,7 @@ export default function PokemonEditor({
     useEffect(() => {
         if (!pokemon) return;
         const runCalcsNow = () => {
-            runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys)
+            runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys)
         };
         if (lastInstantCalcSignatureRef.current !== instantCalcSignature) {
             lastInstantCalcSignatureRef.current = instantCalcSignature;
@@ -264,7 +258,7 @@ export default function PokemonEditor({
                     runCalc(
                         player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
                         p1Hazards, p2Hazards, activeEffects, calcBattleMode,
-                        abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys
+                        moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys
                     );
                 }
             });
@@ -637,7 +631,7 @@ export default function PokemonEditor({
                                                 onClick={async () => {
                                                     const isSame = isSelected;
                                                     setSelectedMove(isSame ? null : { player, slot: slotIndex, moveIdx });
-                                                    await runCalc(player, slotIndex, moveIdx, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys);
+                                                    await runCalc(player, slotIndex, moveIdx, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys);
                                                 }}
                                                 className={`pokemon-editor-move-button ${isSelected ? "pokemon-editor-move-button-selected" : `pokemon-editor-move-button-unselected ${accuracyClass}`}`}
                                             >
@@ -702,7 +696,7 @@ export default function PokemonEditor({
                                                     <input
                                                         type="checkbox"
                                                         title="Toggle ability effect"
-                                                        checked={getAbilityToggle(player, slotIndex, pokemon.ability)}
+                                                        checked={pokemon.ability.toggledOn ?? false}
                                                         onChange={(e) => updateAbilityToggle(player, slotIndex, e.target.checked)}
                                                         className="pokemon-editor-ability-toggle-input"
                                                     />

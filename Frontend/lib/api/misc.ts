@@ -96,29 +96,16 @@ export interface DamageCalcPayload {
   defender: ReturnType<typeof formatPokemonForAPI>;
   move: PokemonMove;
   field: CalcField;
-  abilityToggles: Record<string, boolean>;
+  opposingIntimidateCount: number;
 }
 
 export function buildDamageCalcPayload(
   attacker: Pokemon,
-  attackerPlayer: number,
-  attackerSlot: number,
   defender: Pokemon,
-  defenderPlayer: number,
-  defenderSlot: number,
   move: PokemonMove,
   field: CalcField,
-  abilityToggles: Record<string, boolean>
+  opposingIntimidateCount = 0
 ): DamageCalcPayload {
-    const attackerKey = `p${attackerPlayer}-${attackerSlot}`;
-    const defenderKey = `p${defenderPlayer}-${defenderSlot}`;
-
-    // Merge attacker and defender toggles
-    const mergedToggles = {
-      [attackerKey]: attackerKey in abilityToggles ? abilityToggles[attackerKey] : (attacker.ability?.toggledOn ?? false),
-      [defenderKey]: defenderKey in abilityToggles ? abilityToggles[defenderKey] : (defender.ability?.toggledOn ?? false),
-    };
-
     return {
       attacker: formatPokemonForAPI(attacker),
       defender: formatPokemonForAPI(defender),
@@ -128,7 +115,7 @@ export function buildDamageCalcPayload(
         isZ: move.isZ ?? false,
       },
       field: field,
-      abilityToggles: mergedToggles
+      opposingIntimidateCount
     };
 }
 

@@ -1,4 +1,5 @@
 import { calculate as smogonCalculate, Pokemon, Move, Field, Side, Generations, Result } from "@smogon/calc"
+import { checkIntimidate } from "@smogon/calc/dist/mechanics/util"
 import type { DamageResult, KOChance, PokemonMove, PokemonStatus } from "@/lib/utils/types.ts"
 
 // Runs @smogon/calc in the browser and layers the Radical Red ability changes on top.
@@ -66,7 +67,9 @@ export interface CalcInput {
   defender: CalcPokemon
   move: PokemonMove
   field?: CalcField
-  abilityToggles?: Record<string, boolean>
+  // Doubles only: how many opposing active Pokemon other than the defender have
+  // Intimidate switched on. Each one lowers the attacker's Attack like in game.
+  opposingIntimidateCount?: number
 }
 
 // Same shape as the /misc/types type chart: { [defendingType]: { [attackingType]: multiplier } }.
@@ -125,6 +128,7 @@ const isResisted = (moveType: string, defenderTypes: readonly string[], typeChar
 
 interface AbilityFixAttacker {
   ability?: string
+  abilityOn?: boolean
   currentHP: number
   maxHP: number
   status?: string | PokemonStatus
@@ -150,13 +154,12 @@ const applyRadicalRedAbilityFixes = (
   defender: AbilityFixDefender,
   move: PokemonMove,
   field: CalcField | undefined,
-  abilityToggles: Record<string, boolean>,
   typeChart: TypeChart,
 ): number[] => {
   const moveType = move.type ?? ""
   let modifier = 1
 
-  if (attacker.ability === "Illusion" && abilityToggles.illusion) modifier *= 1.3
+  if (attacker.ability === "Illusion" && attacker.abilityOn) modifier *= 1.3
 
   if (attacker.ability === "Defeatist") {
     const hpPercent = attacker.currentHP / attacker.maxHP
@@ -181,7 +184,7 @@ const applyRadicalRedAbilityFixes = (
   if (attacker.ability === "Feline Prowess" && move.category === "Special") modifier *= 2
   if (attacker.ability === "Sage Power" && move.category === "Special") modifier *= 1.5
   if (attacker.ability === "ORAORAORAORA" && moveHasFlag(move, "punch")) modifier *= 1.5
-  if (attacker.ability === "Bull Rush" && abilityToggles.bullRush && move.category === "Physical") modifier *= 1.2
+  if (attacker.ability === "Bull Rush" && attacker.abilityOn && move.category === "Physical") modifier *= 1.2
 
   if (attacker.ability === "Fatal Precision" && isSuperEffective(moveType, defender.types, typeChart)) modifier *= 1.2
 
@@ -192,7 +195,7 @@ const applyRadicalRedAbilityFixes = (
     if (attacker.status === "Burned" && move.category === "Physical") modifier *= 2
   }
 
-  if (attacker.ability === "Quill Rush" && abilityToggles.quillRush && move.category === "Physical") modifier *= 2
+  if (attacker.ability === "Quill Rush" && attacker.abilityOn && move.category === "Physical") modifier *= 2
 
   if (defender.ability === "Mountaineer" && moveType === "Rock") modifier *= 0
 
@@ -252,7 +255,6 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
   const defender = input.defender
   const move = input.move
   const field = input.field
-  const abilityToggles = input.abilityToggles ?? {}
 
   requireStatsAndTypes(attacker, "attacker")
   requireStatsAndTypes(defender, "defender")
@@ -281,6 +283,15 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
     originalCurHP: attacker.currentHP,
     alliesFainted: attacker.alliesFainted ?? 0,
   })
+
+  // Intimidate from the defender itself is applied by @smogon/calc. In doubles the
+  // defender's partner can also have Intimidated the attacker, so each such partner
+  // runs the library's own Intimidate rules (Clear Body, Defiant, Simple, ...) here.
+  // The stand-in holder only needs the ability; its species is never read.
+  for (let partner = 0; partner < (input.opposingIntimidateCount ?? 0); partner++) {
+    const intimidator = new Pokemon(gen, attacker.name, { ability: "Intimidate" as PokemonOptions["ability"], abilityOn: true })
+    checkIntimidate(gen, intimidator, attackerPokemon)
+  }
 
   // Radical Red rewrites Flower Gift: instead of the vanilla in-sun Atk/SpD boost, it
   // raises the holder's Attack and Speed by 50%. @smogon/calc rebuilds rawStats from
@@ -329,6 +340,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
     normalizeDamageRolls(result.damage),
     {
       ability: attacker.ability,
+      abilityOn: attacker.abilityOn,
       currentHP: attacker.currentHP,
       maxHP: attacker.maxHP || attackerPokemon.maxHP(),
       status: attacker.status,
@@ -343,7 +355,6 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
     },
     move,
     field,
-    abilityToggles,
     typeChart,
   )
 
