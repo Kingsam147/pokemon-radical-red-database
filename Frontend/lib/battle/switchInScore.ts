@@ -32,11 +32,23 @@ export const wallsAttacker = (
 export const outspeedsAttacker = (switchInStats: EffectiveStats, attackerStats: EffectiveStats): boolean =>
   switchInStats.Spe >= attackerStats.Spe
 
-const baseScore = (switchInStats: EffectiveStats, attackerStats: EffectiveStats, moves: PokemonMove[]): number => {
+export interface SwitchInChecks {
+  walls: boolean
+  outspeeds: boolean
+  harmless: boolean
+  threatened: boolean
+}
+
+// A threatened switch-in (2HKO in singles, weak to a move in doubles) is no longer
+// walling, and a harmless moveset already earns more than the wall, so the wall
+// points only count when neither applies. Possible scores: 0, 2, 13, 14, 16, 17, 31.
+export const combineSwitchInScore = (checks: SwitchInChecks): number => {
   let score = 0
-  if (wallsAttacker(switchInStats, attackerStats, moves)) score += WALL_POINTS
-  if (outspeedsAttacker(switchInStats, attackerStats)) score += SPEED_POINTS
-  return score
+  if (checks.walls && !checks.harmless && !checks.threatened) score += WALL_POINTS
+  if (checks.outspeeds) score += SPEED_POINTS
+  if (checks.harmless) score += HARMLESS_MOVESET_POINTS
+  if (checks.threatened) score -= THREAT_PENALTY
+  return Math.max(0, score)
 }
 
 export interface SinglesScoreInput {
@@ -60,11 +72,13 @@ export const scoreSinglesSwitchIn = (input: SinglesScoreInput): number | null =>
 
   if (damagingKOs.some(koChance => koChance.n === 1)) return 0
 
-  let score = baseScore(input.switchInStats, input.attackerStats, attackerMoves(input.attacker))
-  // n === 0 covers immune hits and anything needing more than 9 hits.
-  if (damagingKOs.every(koChance => koChance.n === 0 || koChance.n >= 4)) score += HARMLESS_MOVESET_POINTS
-  if (damagingKOs.some(koChance => koChance.n === 2)) score -= THREAT_PENALTY
-  return Math.max(0, score)
+  return combineSwitchInScore({
+    walls: wallsAttacker(input.switchInStats, input.attackerStats, attackerMoves(input.attacker)),
+    outspeeds: outspeedsAttacker(input.switchInStats, input.attackerStats),
+    // n === 0 covers immune hits and anything needing more than 9 hits.
+    harmless: damagingKOs.every(koChance => koChance.n === 0 || koChance.n >= 4),
+    threatened: damagingKOs.some(koChance => koChance.n === 2),
+  })
 }
 
 export const typeEffectiveness = (moveType: string, target: Pokemon): number => {
@@ -88,8 +102,10 @@ export const scoreDoublesSwitchIn = (input: DoublesScoreInput): number => {
   const damagingMoves = moves.filter(move => !isStatusMove(move))
   const effectiveness = damagingMoves.map(move => typeEffectiveness(String(move.type ?? ""), input.switchIn))
 
-  let score = baseScore(input.switchInStats, input.attackerStats, moves)
-  if (effectiveness.every(multiplier => multiplier < 1)) score += HARMLESS_MOVESET_POINTS
-  if (effectiveness.some(multiplier => multiplier >= 2)) score -= THREAT_PENALTY
-  return Math.max(0, score)
+  return combineSwitchInScore({
+    walls: wallsAttacker(input.switchInStats, input.attackerStats, moves),
+    outspeeds: outspeedsAttacker(input.switchInStats, input.attackerStats),
+    harmless: effectiveness.every(multiplier => multiplier < 1),
+    threatened: effectiveness.some(multiplier => multiplier >= 2),
+  })
 }

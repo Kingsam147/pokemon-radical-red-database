@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vitest"
 import type { KOChance, Pokemon, PokemonMove } from "@/lib/utils/types"
 import type { EffectiveStats } from "@/lib/battle/effectiveStats"
-import { scoreSinglesSwitchIn, scoreDoublesSwitchIn, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
+import { combineSwitchInScore, scoreSinglesSwitchIn, scoreDoublesSwitchIn, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
 
 const stats = (overrides: Partial<EffectiveStats> = {}): EffectiveStats => ({ Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100, ...overrides })
 
@@ -38,12 +38,28 @@ describe("wallsAttacker", () => {
 describe("scoreSinglesSwitchIn", () => {
   const attacker = buildPokemon([move("Tackle", "Normal", "Physical"), move("Toxic", "Poison", "Status")])
 
-  test("a faster wall that only takes 4+ hit KOs scores the full 2 + 14 + 17", () => {
+  test("a faster wall that only takes 4+ hit KOs scores 14 + 17, since the wall does not stack with the harmless bonus", () => {
     const score = scoreSinglesSwitchIn({
       attacker, attackerStats: stats(), switchInStats: stats({ Def: 120, Spe: 120 }),
       koChanceByMoveIndex: [ko(5), undefined],
     })
-    expect(score).toBe(33)
+    expect(score).toBe(31)
+  })
+
+  test("a slower wall that only takes 4+ hit KOs gets just the 17", () => {
+    const score = scoreSinglesSwitchIn({
+      attacker, attackerStats: stats(), switchInStats: stats({ Def: 120, Spe: 50 }),
+      koChanceByMoveIndex: [ko(4), undefined],
+    })
+    expect(score).toBe(17)
+  })
+
+  test("a slower wall that only takes 3HKOs keeps its wall points", () => {
+    const score = scoreSinglesSwitchIn({
+      attacker, attackerStats: stats(), switchInStats: stats({ Def: 120, Spe: 50 }),
+      koChanceByMoveIndex: [ko(3), undefined],
+    })
+    expect(score).toBe(2)
   })
 
   test("a tied speed stat still earns the speed points", () => {
@@ -54,12 +70,20 @@ describe("scoreSinglesSwitchIn", () => {
     expect(score).toBe(14)
   })
 
-  test("a 2HKO subtracts a point", () => {
+  test("a 2HKO means the switch-in no longer walls, and it costs a point", () => {
     const score = scoreSinglesSwitchIn({
       attacker, attackerStats: stats(), switchInStats: stats({ Def: 120, Spe: 120 }),
       koChanceByMoveIndex: [ko(2), undefined],
     })
-    expect(score).toBe(15)
+    expect(score).toBe(13)
+  })
+
+  test("a slower wall that is 2HKO'd loses its wall points and bottoms out at zero", () => {
+    const score = scoreSinglesSwitchIn({
+      attacker, attackerStats: stats(), switchInStats: stats({ Def: 120, Spe: 50 }),
+      koChanceByMoveIndex: [ko(2), undefined],
+    })
+    expect(score).toBe(0)
   })
 
   test("any OHKO zeroes the score no matter what else applies", () => {
@@ -95,6 +119,35 @@ describe("scoreSinglesSwitchIn", () => {
   })
 })
 
+describe("combineSwitchInScore", () => {
+  test("every reachable combination of checks lands on one of the seven possible scores", () => {
+    const possibleScores = new Set<number>()
+    for (let mask = 0; mask < 16; mask++) {
+      const checks = {
+        walls: (mask & 1) !== 0,
+        outspeeds: (mask & 2) !== 0,
+        harmless: (mask & 4) !== 0,
+        threatened: (mask & 8) !== 0,
+      }
+      // A move that 2HKOs (or hits super-effectively) is never also harmless.
+      if (checks.harmless && checks.threatened) continue
+      possibleScores.add(combineSwitchInScore(checks))
+    }
+    expect([...possibleScores].sort((a, b) => a - b)).toEqual([0, 2, 13, 14, 16, 17, 31])
+  })
+
+  test("the scorers never report a switch-in as both harmless and threatened", () => {
+    const attacker = buildPokemon([move("Earthquake", "Ground", "Physical")])
+    const singles = scoreSinglesSwitchIn({
+      attacker, attackerStats: stats(), switchInStats: stats({ Spe: 120 }),
+      koChanceByMoveIndex: [ko(2)],
+    })
+    expect(singles).toBe(13)
+    const steelSwitchIn = buildPokemon([], STEEL_TYPE)
+    expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn: steelSwitchIn, switchInStats: stats({ Spe: 120 }) })).toBe(13)
+  })
+})
+
 describe("typeEffectiveness", () => {
   test("multiplies both of the target's types and ignores a None second type", () => {
     expect(typeEffectiveness("Water", buildPokemon([], GROUND_TYPE))).toBe(2)
@@ -110,10 +163,22 @@ describe("scoreDoublesSwitchIn", () => {
     expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn, switchInStats: stats({ Def: 50, SpD: 50, Spe: 50 }) })).toBe(17)
   })
 
-  test("one super-effective move removes the +17 and costs a point", () => {
+  test("one super-effective move removes the +17, cancels the wall, and costs a point", () => {
     const attacker = buildPokemon([move("Thunderbolt", "Electric", "Special"), move("Surf", "Water", "Special")])
     const switchIn = buildPokemon([], GROUND_TYPE)
-    expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn, switchInStats: stats({ SpD: 120, Spe: 120 }) })).toBe(15)
+    expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn, switchInStats: stats({ SpD: 120, Spe: 120 }) })).toBe(13)
+  })
+
+  test("a wall facing only resisted or immune moves gets just the 17, not 19", () => {
+    const attacker = buildPokemon([move("Thunderbolt", "Electric", "Special"), move("Rock Slide", "Rock", "Physical")])
+    const switchIn = buildPokemon([], GROUND_TYPE)
+    expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn, switchInStats: stats({ Def: 150, SpD: 150, Spe: 50 }) })).toBe(17)
+  })
+
+  test("a neutral-hit wall that is not threatened keeps its wall points", () => {
+    const attacker = buildPokemon([move("Tackle", "Normal", "Physical")])
+    const switchIn = buildPokemon([], GROUND_TYPE)
+    expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn, switchInStats: stats({ Def: 150, Spe: 120 }) })).toBe(16)
   })
 
   test("a neutral move blocks the +17 without a penalty", () => {
