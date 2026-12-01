@@ -9,7 +9,7 @@ import { isUnsavedP1Selection, readGuestPikachuRemoved, markGuestPikachuRemoved,
 import { GUEST_STARTER_PIKACHU_FIXTURE, hydrateAllMoves } from "@/lib/data/guestStarterPikachuFixture"
 import { ENEMY_PREVIEW_FIXTURE } from "@/lib/data/enemyPreviewFixture"
 import { readMiscCache, writeMiscCache } from "@/lib/cache/miscCache"
-import { getMoveAvailability } from "@/lib/api/moveAvailability"
+import { useLiveMoveAvailability } from "@/lib/hooks/useLiveMoveAvailability"
 import { useAuth0 } from "@auth0/auth0-react"
 import { toast } from "sonner"
 import apiClient from "@/lib/infrastructure/apiClient"
@@ -55,8 +55,15 @@ export default function PokemonBattleSimulator() {
     statusOptions: options.statusOptions,
     natureOptions: options.natureOptions,
     itemOptions: options.itemOptions,
+    movesOptions: options.movesOptions,
   })
   const ui = useUIState()
+  useLiveMoveAvailability({
+    bench: bench.player1Bench,
+    setBench: bench.setPlayer1Bench,
+    settings: { checkedTMs: ui.checkedTMs, tutorTier: ui.tutorTier, eggMoves: ui.eggMovesAvailable },
+    enabled: ui.hydrated,
+  })
   const switchInScores = useSwitchInScores({
     player1Bench: bench.player1Bench,
     player2Bench: bench.player2Bench,
@@ -497,21 +504,8 @@ export default function PokemonBattleSimulator() {
         : Object.entries(currentBox).find(([_, p]) => p?.ID === pokemon.ID)?.[0]
       if (!key) return
 
-      // allMoves is computed once here, at box->bench placement, and persisted with the
-      // Pokemon from then on -- see Backend/game-data/moveAvailabilityController.js.
-      let benchedPokemon = pokemon
-      try {
-        const { allMoves } = await getMoveAvailability({
-          species: pokemon.name,
-          form: pokemon.form.formName,
-          level: pokemon.level,
-          checkedTMs: ui.checkedTMs,
-          tutorTier: ui.tutorTier,
-        })
-        benchedPokemon = { ...pokemon, allMoves }
-      } catch {
-        toast.error(`Failed to compute available moves for ${pokemon.name}`)
-      }
+      // allMoves is filled in by useLiveMoveAvailability once the Pokemon is on the bench.
+      const benchedPokemon = pokemon
 
       setBench(prev => {
         const newBench = [...prev]
@@ -664,6 +658,8 @@ export default function PokemonBattleSimulator() {
         setTutorTier={ui.setTutorTier}
         restrictedMode={ui.restrictedMode}
         setRestrictedMode={ui.setRestrictedMode}
+        eggMovesAvailable={ui.eggMovesAvailable}
+        setEggMovesAvailable={ui.setEggMovesAvailable}
       />
       <main className="flex-1 overflow-auto">
         <div className="container mx-auto p-4 space-y-6">
