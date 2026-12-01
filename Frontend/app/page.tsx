@@ -54,6 +54,7 @@ export default function PokemonBattleSimulator() {
     statusOptions: options.statusOptions,
     natureOptions: options.natureOptions,
     itemOptions: options.itemOptions,
+    movesOptions: options.movesOptions,
   })
   const ui = useUIState()
 
