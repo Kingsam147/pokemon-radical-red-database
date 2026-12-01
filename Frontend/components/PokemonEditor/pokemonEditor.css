@@ -288,6 +288,9 @@
 .pokemon-editor-final-stat-frostbite {
   color: var(--status-frostbite);
 }
+.pokemon-editor-final-stat-boosted {
+  color: var(--stat-boosted);
+}
 
 /* ── Move display buttons ───────────────────────────────── */
 .pokemon-editor-moves-container {

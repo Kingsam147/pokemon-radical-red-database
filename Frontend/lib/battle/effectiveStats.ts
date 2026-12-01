@@ -157,41 +157,73 @@ const highestStatBoost = (stats: EffectiveStats): Multipliers => {
   return { [highest]: highest === "Spe" ? 1.5 : 1.3 }
 }
 
-const collectMultipliers = (
+// One active stat change and what causes it: an ability or item ("boost") or a
+// status condition halving a stat ("status").
+export interface StatModifier {
+  source: string
+  kind: "boost" | "status"
+  multipliers: Multipliers
+}
+
+const boost = (source: string, multipliers: Multipliers): StatModifier => ({ source, kind: "boost", multipliers })
+
+const collectModifiers = (
   pokemon: Pokemon,
   conditions: FieldConditions,
   stats: EffectiveStats,
-): Multipliers[] => {
-  const multipliers: Multipliers[] = []
+): StatModifier[] => {
+  const modifiers: StatModifier[] = []
   const abilityName = pokemon.ability?.name ?? ""
   const itemName = pokemon.item?.name ?? ""
   const weather = conditions.cloudNineActive ? undefined : conditions.weather
 
-  if (ALWAYS_ON_ABILITIES[abilityName]) multipliers.push(ALWAYS_ON_ABILITIES[abilityName])
+  if (ALWAYS_ON_ABILITIES[abilityName]) modifiers.push(boost(abilityName, ALWAYS_ON_ABILITIES[abilityName]))
 
-  multipliers.push(statusStatEffects(pokemon).multipliers)
+  const status = statusStatEffects(pokemon)
+  const statusBoostedStat = STATUS_BOOSTING_ABILITIES[abilityName]
+  if (statusBoostedStat && status.multipliers[statusBoostedStat]) {
+    modifiers.push(boost(abilityName, { [statusBoostedStat]: status.multipliers[statusBoostedStat] }))
+  }
+  if (status.halvedStat) {
+    modifiers.push({ source: status.statusName, kind: "status", multipliers: { [status.halvedStat]: 0.5 } })
+  }
 
   const weatherAbility = WEATHER_ABILITIES[abilityName]
-  if (weatherAbility && weather === weatherAbility.weather) multipliers.push(weatherAbility.multipliers)
+  if (weatherAbility && weather === weatherAbility.weather) modifiers.push(boost(abilityName, weatherAbility.multipliers))
 
   const terrainAbility = TERRAIN_ABILITIES[abilityName]
-  if (terrainAbility && conditions.terrain === terrainAbility.terrain) multipliers.push(terrainAbility.multipliers)
+  if (terrainAbility && conditions.terrain === terrainAbility.terrain) modifiers.push(boost(abilityName, terrainAbility.multipliers))
 
-  if (abilityName === "Protosynthesis" && weather === "Sun") multipliers.push(highestStatBoost(stats))
-  if (abilityName === "Quark Drive" && conditions.terrain === "Electric") multipliers.push(highestStatBoost(stats))
+  if (abilityName === "Protosynthesis" && weather === "Sun") modifiers.push(boost(abilityName, highestStatBoost(stats)))
+  if (abilityName === "Quark Drive" && conditions.terrain === "Electric") modifiers.push(boost(abilityName, highestStatBoost(stats)))
 
-  if (ALWAYS_ON_ITEMS[itemName]) multipliers.push(ALWAYS_ON_ITEMS[itemName])
+  if (ALWAYS_ON_ITEMS[itemName]) modifiers.push(boost(itemName, ALWAYS_ON_ITEMS[itemName]))
 
   const speciesItem = SPECIES_ITEMS[itemName]
   if (speciesItem && speciesItem.speciesPrefixes.some(prefix => pokemon.name.startsWith(prefix))) {
-    multipliers.push(speciesItem.multipliers)
+    modifiers.push(boost(itemName, speciesItem.multipliers))
   }
 
   const canEvolve = pokemon.form?.canEvolve ?? pokemon.canEvolve ?? false
-  if (itemName === "Eviolite" && canEvolve) multipliers.push(EVIOLITE_MULTIPLIERS)
+  if (itemName === "Eviolite" && canEvolve) modifiers.push(boost(itemName, EVIOLITE_MULTIPLIERS))
 
-  return multipliers
+  return modifiers
 }
+
+const baseBattleStats = (pokemon: Pokemon, options: { applyStages: boolean }): EffectiveStats => {
+  const stats = {} as EffectiveStats
+  for (const stat of BATTLE_STATS) {
+    stats[stat] = options.applyStages ? pokemon.finalStats[stat] : unstagedStat(pokemon, stat)
+  }
+  return stats
+}
+
+// Every ability / item / status change active under the given field conditions.
+export const getStatModifiers = (
+  pokemon: Pokemon,
+  conditions: FieldConditions,
+  options: { applyStages: boolean },
+): StatModifier[] => collectModifiers(pokemon, conditions, baseBattleStats(pokemon, options))
 
 // The stats a Pokemon actually battles with: its stat (with or without current stages)
 // times every ability / item multiplier that is active under the given field conditions.
@@ -200,15 +232,11 @@ export const getEffectiveStats = (
   conditions: FieldConditions,
   options: { applyStages: boolean },
 ): EffectiveStats => {
-  const stats = {} as EffectiveStats
-  for (const stat of BATTLE_STATS) {
-    stats[stat] = options.applyStages ? pokemon.finalStats[stat] : unstagedStat(pokemon, stat)
-  }
-
-  const multipliers = collectMultipliers(pokemon, conditions, stats)
+  const stats = baseBattleStats(pokemon, options)
+  const modifiers = collectModifiers(pokemon, conditions, stats)
   const boosted = { ...stats }
   for (const stat of BATTLE_STATS) {
-    const combined = multipliers.reduce((product, multiplier) => product * (multiplier[stat] ?? 1), 1)
+    const combined = modifiers.reduce((product, modifier) => product * (modifier.multipliers[stat] ?? 1), 1)
     boosted[stat] = Math.floor(stats[stat] * combined)
   }
   return boosted
