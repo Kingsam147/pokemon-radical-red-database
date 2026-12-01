@@ -2,7 +2,7 @@ name: CI/CD Pipeline
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
   issue_comment:
@@ -81,6 +81,74 @@ jobs:
         env:
           NODE_ENV: test
           MONGODB_URI: mongodb://localhost:27017/unit_test_placeholder
+
+  frontend-unit-tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Cache Frontend node_modules
+        uses: actions/cache@v4
+        with:
+          path: Frontend/node_modules
+          key: frontend-modules-${{ runner.os }}-${{ hashFiles('Frontend/pnpm-lock.yaml') }}
+
+      - name: Install Frontend dependencies
+        working-directory: Frontend
+        run: pnpm install --frozen-lockfile
+
+      # Fails the job if coverage of the browser calc module or the box manager
+      # drops below the thresholds set in vitest.config.ts (80% lines/branches).
+      - name: Run Frontend unit tests with coverage
+        working-directory: Frontend
+        run: pnpm exec vitest run --coverage
+
+  frontend-build:
+    runs-on: ubuntu-24.04
+    needs: frontend-unit-tests
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [development, production]
+    # Each run uses that GitHub Environment's own secrets, so a build that only
+    # breaks with production configuration is caught before it ships.
+    environment: ${{ matrix.environment }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install pnpm
+        run: npm install -g pnpm
+
+      - name: Cache Frontend node_modules
+        uses: actions/cache@v4
+        with:
+          path: Frontend/node_modules
+          key: frontend-modules-${{ runner.os }}-${{ hashFiles('Frontend/pnpm-lock.yaml') }}
+
+      - name: Install Frontend dependencies
+        working-directory: Frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Frontend (${{ matrix.environment }})
+        working-directory: Frontend
+        run: pnpm build
+        env:
+          NEXT_PUBLIC_API_URL: ${{ secrets.NEXT_PUBLIC_API_URL }}
+          NEXT_PUBLIC_AUTH0_DOMAIN: ${{ secrets.AUTH0_DOMAIN }}
+          NEXT_PUBLIC_AUTH0_CLIENT_ID: ${{ secrets.AUTH0_CLIENT_ID }}
+          NEXT_PUBLIC_AUTH0_AUDIENCE: ${{ secrets.AUTH0_AUDIENCE }}
+          NEXT_PUBLIC_SENTRY_DSN: ${{ secrets.SENTRY_DSN_FRONTEND }}
 
   integration-tests:
     runs-on: ubuntu-24.04

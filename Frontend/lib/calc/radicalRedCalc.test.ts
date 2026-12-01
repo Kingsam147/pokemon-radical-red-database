@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest"
+import { calculate as smogonCalculate, Field, Generations, Move, Pokemon } from "@smogon/calc"
 import { calculateDamage, CalcInput, CalcPokemon, CalcField } from "./radicalRedCalc"
 
 // Golden values carried over unchanged from the former server-side CalculationService
@@ -643,5 +644,141 @@ describe("Radical Red abilities that read the type chart", () => {
     const withoutChart = calculateDamage(boneZoneEarthquake, {})
     const withChart = calculateDamage(boneZoneEarthquake, resistedChart)
     expect(withChart.damage).toEqual(withoutChart.damage.map(roll => roll * 2))
+  })
+})
+
+// Reference damage straight from @smogon/calc (vanilla mechanics, no Radical Red
+// changes), built from the same input. Abilities and items the library doesn't know
+// fall back to none, as they do in the browser calculation.
+const gen = Generations.get(9)
+const knownAbilities = new Set([...gen.abilities].map(ability => ability.name as string))
+const knownItems = new Set([...gen.items].map(item => item.name as string))
+type ReferenceOptions = NonNullable<ConstructorParameters<typeof Pokemon>[2]>
+type ReferenceMoveOptions = NonNullable<ConstructorParameters<typeof Move>[2]>
+type ReferenceFieldOptions = NonNullable<ConstructorParameters<typeof Field>[0]>
+
+const buildReferencePokemon = (pokemon: CalcPokemon) => new Pokemon(gen, pokemon.name, {
+  level: pokemon.level,
+  nature: pokemon.nature?.toLowerCase() as ReferenceOptions["nature"],
+  evs: pokemon.evs,
+  ivs: pokemon.ivs,
+  boosts: pokemon.boosts,
+  item: (pokemon.item && knownItems.has(pokemon.item) ? pokemon.item : "") as ReferenceOptions["item"],
+  ability: (pokemon.ability && knownAbilities.has(pokemon.ability) ? pokemon.ability : "No Ability") as ReferenceOptions["ability"],
+  gender: pokemon.gender as ReferenceOptions["gender"],
+  originalCurHP: pokemon.currentHP,
+})
+
+const referenceDamage = (input: CalcInput): number[] => {
+  const result = smogonCalculate(
+    gen,
+    buildReferencePokemon(input.attacker),
+    buildReferencePokemon(input.defender),
+    new Move(gen, input.move.name, { overrides: input.move as ReferenceMoveOptions["overrides"] }),
+    new Field({ weather: input.field?.weather as ReferenceFieldOptions["weather"] }),
+  )
+  return Array.isArray(result.damage) ? result.damage as number[] : Array(16).fill(result.damage)
+}
+
+const scaled = (rolls: number[], modifier: number) => rolls.map(roll => Math.floor(roll * modifier))
+
+const typhlosionAttacker = cases[cases.length - 1].attacker
+const abomasnowDefender = cases[cases.length - 1].defender
+const flamethrower = { name: "Flamethrower", type: "Fire", category: "Special", basePower: 90, flags: {} }
+const megahorn = { name: "Megahorn", type: "Bug", category: "Physical", basePower: 120, flags: { contact: 1 } }
+const machPunch = { name: "Mach Punch", type: "Fighting", category: "Physical", basePower: 40, flags: { contact: 1, punch: 1 } }
+const surf = { name: "Surf", type: "Water", category: "Special", basePower: 90, flags: {} }
+
+const matchup = (changes: {
+  attacker?: Partial<CalcPokemon>
+  defender?: Partial<CalcPokemon>
+  move?: CalcInput["move"]
+  field?: CalcField
+  abilityToggles?: Record<string, boolean>
+}): CalcInput => ({
+  attacker: { ...typhlosionAttacker, item: "No Item", ...changes.attacker },
+  defender: { ...abomasnowDefender, ...changes.defender },
+  move: changes.move ?? flamethrower,
+  field: changes.field ?? { gameType: "Singles" },
+  abilityToggles: changes.abilityToggles ?? {},
+})
+
+describe("Radical Red attacker abilities", () => {
+  test.each([
+    ["Feline Prowess doubles special moves", "Feline Prowess", flamethrower, 2],
+    ["Sage Power boosts special moves by 1.5x", "Sage Power", flamethrower, 1.5],
+    ["Striker boosts kicking moves by 1.3x", "Striker", { name: "High Jump Kick", type: "Fighting", category: "Physical", basePower: 130, flags: { contact: 1, kick: 1 } }, 1.3],
+    ["ORAORAORAORA boosts punching moves by 1.5x", "ORAORAORAORA", machPunch, 1.5],
+    ["Cash Splash doubles Water moves", "Cash Splash", surf, 2],
+    ["Iron Fist is raised from 1.2x to 1.3x", "Iron Fist", machPunch, 1.3 / 1.2],
+    ["Mega Launcher also boosts Flash Cannon by 1.5x", "Mega Launcher", { name: "Flash Cannon", type: "Steel", category: "Special", basePower: 80, flags: {} }, 1.5],
+    ["Liquid Voice adds 1.2x to sound moves", "Liquid Voice", { name: "Hyper Voice", type: "Normal", category: "Special", basePower: 90, flags: { sound: 1 } }, 1.2],
+    ["Reckless also boosts Explosion by 1.2x", "Reckless", { name: "Explosion", type: "Normal", category: "Physical", basePower: 250, flags: {} }, 1.2],
+  ])("%s", (_label, ability, move, modifier) => {
+    const input = matchup({ attacker: { ability }, move })
+    expect(calculateDamage(input, {}).damage).toEqual(scaled(referenceDamage(input), modifier))
+  })
+
+  test("Rivalry deals 1.25x against the opposite gender instead of the vanilla 0.75x", () => {
+    const input = matchup({ attacker: { ability: "Rivalry", gender: "M" }, defender: { gender: "F" }, move: megahorn })
+    expect(calculateDamage(input, {}).damage).toEqual(scaled(referenceDamage(input), 1.25 / 0.75))
+  })
+
+  test.each([
+    [0.6, 1],
+    [0.4, 1 / 0.5],
+    [0.3, 0.5 / 0.5],
+  ])("Defeatist at %d of max HP only halves damage at or below 33%%", (hpFraction, modifier) => {
+    const maxHP = buildReferencePokemon(typhlosionAttacker).maxHP()
+    const currentHP = Math.floor(maxHP * hpFraction)
+    const input = matchup({ attacker: { ability: "Defeatist", currentHP, maxHP } })
+    expect(calculateDamage(input, {}).damage).toEqual(scaled(referenceDamage(input), modifier))
+  })
+
+  test.each([
+    ["Illusion", "illusion", flamethrower, 1.3],
+    ["Bull Rush", "bullRush", megahorn, 1.2],
+    ["Quill Rush", "quillRush", megahorn, 2],
+  ])("%s only boosts damage while its toggle is on", (ability, toggle, move, modifier) => {
+    const toggledOff = matchup({ attacker: { ability }, move, abilityToggles: { [toggle]: false } })
+    const toggledOn = matchup({ attacker: { ability }, move, abilityToggles: { [toggle]: true } })
+    const reference = referenceDamage(toggledOff)
+    expect(calculateDamage(toggledOff, {}).damage).toEqual(reference)
+    expect(calculateDamage(toggledOn, {}).damage).toEqual(scaled(reference, modifier))
+  })
+})
+
+describe("Radical Red defender abilities", () => {
+  test.each([
+    ["Bulletproof blocks Snipe Shot", "Bulletproof", { name: "Snipe Shot", type: "Water", category: "Special", basePower: 80, flags: {} }, 0],
+    ["Mountaineer blocks Rock moves", "Mountaineer", { name: "Rock Slide", type: "Rock", category: "Physical", basePower: 75, flags: {} }, 0],
+    ["Water Compaction halves Water moves", "Water Compaction", surf, 0.5],
+    ["Cash Splash halves Fire moves", "Cash Splash", flamethrower, 0.5],
+  ])("%s", (_label, ability, move, modifier) => {
+    const input = matchup({ defender: { ability }, move })
+    expect(calculateDamage(input, {}).damage).toEqual(scaled(referenceDamage(input), modifier))
+  })
+
+  test("Primal Armor halves super-effective hits", () => {
+    const typeChart = { Grass: { Fire: 2 }, Ice: { Fire: 2 } }
+    const input = matchup({ defender: { ability: "Primal Armor" } })
+    expect(calculateDamage(input, typeChart).damage).toEqual(scaled(referenceDamage(input), 0.5))
+  })
+
+  test("Flower Gift on the defender gives up its vanilla Sun defense boost", () => {
+    const input = matchup({ defender: { ability: "Flower Gift" }, field: { gameType: "Singles", weather: "Sun" } })
+    expect(calculateDamage(input, {}).damage).toEqual(scaled(referenceDamage(input), 1 / 1.5))
+  })
+})
+
+describe("input validation", () => {
+  test("rejects a Pokemon without stats or types instead of returning wrong numbers", () => {
+    const input = matchup({})
+    expect(() => calculateDamage({ ...input, attacker: { ...input.attacker, rawStats: undefined } }, {})).toThrow("attacker.rawStats")
+    expect(() => calculateDamage({ ...input, defender: { ...input.defender, types: undefined } }, {})).toThrow("defender.rawStats")
+  })
+
+  test("rejects a move without a type", () => {
+    expect(() => calculateDamage(matchup({ move: { name: "Flamethrower" } }), {})).toThrow("move.name and move.type")
   })
 })
