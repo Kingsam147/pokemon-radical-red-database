@@ -109,15 +109,8 @@ export function useBench({ statusOptions, natureOptions, itemOptions, movesOptio
     const setBench = player === 1 ? setPlayer1Bench : setPlayer2Bench
     setBench((prev) => prev.map((p, i) => {
       if (i !== slotIndex || !p) return p
-      const updated = { ...p, status: statusOptions[statusName] }
-      calcStats(updated).then((newStats) => {
-        setBench((prev2) => prev2.map((p2, i2) =>
-          i2 === slotIndex && p2
-            ? { ...p2, finalStats: newStats, maxHp: newStats.HP, currentHp: Math.min(p2.currentHp, newStats.HP) }
-            : p2
-        ))
-      }).catch((err) => toast.error(`Failed to recalculate stats: ${err}`))
-      return updated
+      // Status never changes the stored stats; the editor and calc apply its effects.
+      return { ...p, status: statusOptions[statusName] }
     }))
   }
 

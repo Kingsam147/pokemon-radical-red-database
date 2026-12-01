@@ -641,6 +641,12 @@ type ReferenceOptions = NonNullable<ConstructorParameters<typeof Pokemon>[2]>
 type ReferenceMoveOptions = NonNullable<ConstructorParameters<typeof Move>[2]>
 type ReferenceFieldOptions = NonNullable<ConstructorParameters<typeof Field>[0]>
 
+const REFERENCE_STATUSES: Record<string, ReferenceOptions["status"]> = { Burn: "brn", Paralysis: "par", Freeze: "frz" }
+const referenceStatus = (status: CalcPokemon["status"]): ReferenceOptions["status"] => {
+  const statusName = typeof status === "string" ? status : status?.name ?? ""
+  return REFERENCE_STATUSES[statusName] ?? ""
+}
+
 const buildReferencePokemon = (pokemon: CalcPokemon) => new Pokemon(gen, pokemon.name, {
   level: pokemon.level,
   nature: pokemon.nature?.toLowerCase() as ReferenceOptions["nature"],
@@ -650,6 +656,7 @@ const buildReferencePokemon = (pokemon: CalcPokemon) => new Pokemon(gen, pokemon
   item: (pokemon.item && knownItems.has(pokemon.item) ? pokemon.item : "") as ReferenceOptions["item"],
   ability: (pokemon.ability && knownAbilities.has(pokemon.ability) ? pokemon.ability : "No Ability") as ReferenceOptions["ability"],
   abilityOn: pokemon.abilityOn,
+  status: referenceStatus(pokemon.status),
   gender: pokemon.gender as ReferenceOptions["gender"],
   originalCurHP: pokemon.currentHP,
 })
@@ -801,5 +808,58 @@ describe("input validation", () => {
 
   test("rejects a move without a type", () => {
     expect(() => calculateDamage(matchup({ move: { name: "Flamethrower" } }), {})).toThrow("move.name and move.type")
+  })
+})
+
+describe("status conditions", () => {
+  const status = (name: string) => ({ name, description: [] })
+  const facade = { name: "Facade", type: "Normal", category: "Physical", basePower: 70, flags: { contact: 1 } }
+
+  test("a burn sent as the editor's status object halves physical damage", () => {
+    const healthy = matchup({ move: megahorn })
+    const burned = matchup({ attacker: { status: status("Burn") }, move: megahorn })
+    const burnedDamage = calculateDamage(burned, {}).damage
+    expect(burnedDamage).toEqual(referenceDamage(burned))
+    expect(Math.max(...burnedDamage)).toBeLessThan(Math.max(...calculateDamage(healthy, {}).damage) * 0.6)
+  })
+
+  test("a status sent as a plain name works the same as the status object", () => {
+    const asObject = matchup({ attacker: { status: status("Burn") }, move: megahorn })
+    const asName = matchup({ attacker: { status: "Burn" }, move: megahorn })
+    expect(calculateDamage(asName, {}).damage).toEqual(calculateDamage(asObject, {}).damage)
+  })
+
+  test("a burn leaves special damage alone", () => {
+    const healthy = matchup({})
+    const burned = matchup({ attacker: { status: status("Burn") } })
+    expect(calculateDamage(burned, {}).damage).toEqual(calculateDamage(healthy, {}).damage)
+  })
+
+  test("Guts ignores the burn and boosts physical damage instead", () => {
+    const burnedNoGuts = matchup({ attacker: { status: status("Burn") }, move: megahorn })
+    const burnedGuts = matchup({ attacker: { ability: "Guts", status: status("Burn") }, move: megahorn })
+    const gutsDamage = calculateDamage(burnedGuts, {}).damage
+    expect(gutsDamage).toEqual(referenceDamage(burnedGuts))
+    expect(Math.max(...gutsDamage)).toBeGreaterThan(Math.max(...calculateDamage(burnedNoGuts, {}).damage) * 2)
+  })
+
+  test("Facade ignores the burn's damage cut", () => {
+    const burnedFacade = matchup({ attacker: { status: status("Burn") }, move: facade })
+    expect(calculateDamage(burnedFacade, {}).damage).toEqual(referenceDamage(burnedFacade))
+  })
+
+  test("frostbite (Freeze) halves special damage", () => {
+    const frozen = matchup({ attacker: { status: status("Freeze") } })
+    expect(calculateDamage(frozen, {}).damage).toEqual(scaled(referenceDamage(frozen), 0.5))
+  })
+
+  test("frostbite leaves physical damage alone", () => {
+    const frozen = matchup({ attacker: { status: status("Freeze") }, move: megahorn })
+    expect(calculateDamage(frozen, {}).damage).toEqual(referenceDamage(frozen))
+  })
+
+  test("Cash Splash cancels a burn's cut to physical damage", () => {
+    const burnedCashSplash = matchup({ attacker: { ability: "Cash Splash", status: status("Burn") }, move: megahorn })
+    expect(calculateDamage(burnedCashSplash, {}).damage).toEqual(scaled(referenceDamage(burnedCashSplash), 2))
   })
 })

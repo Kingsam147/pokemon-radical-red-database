@@ -90,10 +90,11 @@ const STATUS_MAP: Record<string, PokemonOptions["status"]> = {
 // damage, and toxic all count.
 const KO_ROLL_FACTOR = 0.96
 
-// Only string statuses are mapped. The editor sends a { name, description } status
-// object, which maps to no status, matching what the server calculation did.
-const toSmogonStatus = (status: string | PokemonStatus | undefined): PokemonOptions["status"] =>
-  typeof status === "string" ? STATUS_MAP[status] ?? "" : ""
+// The editor sends a { name, description } status object; a plain name is accepted too.
+const toSmogonStatus = (status: string | PokemonStatus | undefined): PokemonOptions["status"] => {
+  const statusName = typeof status === "string" ? status : status?.name ?? ""
+  return STATUS_MAP[statusName] ?? ""
+}
 
 const sanitizeItem = (itemName: string | undefined): string =>
   itemName && SMOGON_ITEMS.has(itemName) ? itemName : ""
@@ -190,10 +191,16 @@ const applyRadicalRedAbilityFixes = (
 
   if (attacker.ability === "Bone Zone" && moveType === "Ground" && isResisted(moveType, defender.types, typeChart)) modifier *= 2
 
+  const attackerStatus = toSmogonStatus(attacker.status)
+
   if (attacker.ability === "Cash Splash") {
     if (moveType === "Water") modifier *= 2
-    if (attacker.status === "Burned" && move.category === "Physical") modifier *= 2
+    if (attackerStatus === "brn" && move.category === "Physical") modifier *= 2
   }
+
+  // Radical Red turns Freeze into frostbite: the Pokemon keeps moving, but its Special
+  // Attack is halved. @smogon/calc's vanilla freeze has no damage effect, so it is added here.
+  if (attackerStatus === "frz" && move.category === "Special") modifier *= 0.5
 
   if (attacker.ability === "Quill Rush" && attacker.abilityOn && move.category === "Physical") modifier *= 2
 

@@ -91,6 +91,44 @@ const SPECIES_ITEMS: Record<string, { speciesPrefixes: string[], multipliers: Mu
 
 const EVIOLITE_MULTIPLIERS: Multipliers = { Def: 1.5, SpD: 1.5 }
 
+// The stat each status halves, from the game's status data (Freeze is Radical Red's
+// frostbite, which halves Special Attack).
+const STATUS_HALVED_STAT: Record<string, BattleStat> = {
+  "Burn": "Atk",
+  "Paralysis": "Spe",
+  "Freeze": "SpA",
+}
+
+// Guts and Quick Feet ignore their stat's drop and boost it 1.5x under any major status.
+const STATUS_BOOSTING_ABILITIES: Record<string, BattleStat> = {
+  "Guts": "Atk",
+  "Quick Feet": "Spe",
+}
+
+const MAJOR_STATUSES = new Set(["Burn", "Paralysis", "Freeze", "Poison", "Badly Poison", "Sleep"])
+
+export interface StatusStatEffects {
+  statusName: string
+  multipliers: Multipliers
+  // The stat the status actually halves, or null when there is none or an ability prevents it.
+  halvedStat: BattleStat | null
+}
+
+export const statusStatEffects = (pokemon: Pokemon): StatusStatEffects => {
+  const statusName = pokemon.status?.name ?? "Healthy"
+  const multipliers: Multipliers = {}
+  if (!MAJOR_STATUSES.has(statusName)) return { statusName, multipliers, halvedStat: null }
+
+  const boostedStat = STATUS_BOOSTING_ABILITIES[pokemon.ability?.name ?? ""]
+  if (boostedStat) multipliers[boostedStat] = 1.5
+
+  const statusStat = STATUS_HALVED_STAT[statusName]
+  const halvedStat = statusStat && statusStat !== boostedStat ? statusStat : null
+  if (halvedStat) multipliers[halvedStat] = 0.5
+
+  return { statusName, multipliers, halvedStat }
+}
+
 // Mirrors Backend/stats/statCalculator.js finalStats. finalStats from the backend
 // already has stat stages baked in, so this rebuilds the +0 stat for a Pokemon that is
 // switching in (stages reset on entry).
@@ -130,6 +168,8 @@ const collectMultipliers = (
   const weather = conditions.cloudNineActive ? undefined : conditions.weather
 
   if (ALWAYS_ON_ABILITIES[abilityName]) multipliers.push(ALWAYS_ON_ABILITIES[abilityName])
+
+  multipliers.push(statusStatEffects(pokemon).multipliers)
 
   const weatherAbility = WEATHER_ABILITIES[abilityName]
   if (weatherAbility && weather === weatherAbility.weather) multipliers.push(weatherAbility.multipliers)

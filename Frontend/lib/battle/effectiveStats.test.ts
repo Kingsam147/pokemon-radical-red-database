@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest"
 import type { Pokemon, PokemonStats } from "@/lib/utils/types"
-import { getEffectiveStats, readFieldConditions, FieldConditions } from "@/lib/battle/effectiveStats"
+import { getEffectiveStats, readFieldConditions, statusStatEffects, FieldConditions } from "@/lib/battle/effectiveStats"
 
 const flatStats: PokemonStats = { HP: 100, Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100 }
 const noField: FieldConditions = { cloudNineActive: false }
@@ -12,6 +12,7 @@ const buildPokemon = (overrides: {
   canEvolve?: boolean
   finalStats?: PokemonStats
   statBoosts?: Partial<PokemonStats>
+  status?: string
 } = {}): Pokemon => ({
   name: overrides.name ?? "Testmon",
   level: 50,
@@ -24,6 +25,7 @@ const buildPokemon = (overrides: {
   finalStats: overrides.finalStats ?? flatStats,
   statBoosts: overrides.statBoosts ?? { Atk: 0, Def: 0, SpA: 0, SpD: 0, Spe: 0 },
   canEvolve: overrides.canEvolve ?? false,
+  status: { name: overrides.status ?? "Healthy", description: [] },
   moveset: [],
 } as unknown as Pokemon)
 
@@ -135,5 +137,47 @@ describe("readFieldConditions", () => {
   test("flags Cloud Nine when any Pokemon on the field has it", () => {
     const cloudNine = buildPokemon({ ability: "Cloud Nine" })
     expect(readFieldConditions(["Sun"], [null, cloudNine]).cloudNineActive).toBe(true)
+  })
+})
+
+describe("status conditions", () => {
+  const effective = (overrides: { status?: string, ability?: string }) =>
+    getEffectiveStats(buildPokemon(overrides), noField, { applyStages: true })
+
+  test.each([
+    ["Burn", "Atk"],
+    ["Paralysis", "Spe"],
+    ["Freeze", "SpA"],
+  ] as const)("%s halves %s and nothing else", (status, stat) => {
+    const stats = effective({ status })
+    expect(stats[stat]).toBe(50)
+    const others = (["Atk", "Def", "SpA", "SpD", "Spe"] as const).filter(other => other !== stat)
+    for (const other of others) expect(stats[other]).toBe(100)
+    expect(statusStatEffects(buildPokemon({ status })).halvedStat).toBe(stat)
+  })
+
+  test("a healthy or fainted Pokemon keeps its stats", () => {
+    expect(effective({ status: "Healthy" })).toMatchObject({ Atk: 100, SpA: 100, Spe: 100 })
+    expect(effective({ status: "Fainted" })).toMatchObject({ Atk: 100, SpA: 100, Spe: 100 })
+  })
+
+  test("Guts ignores the burn and raises Attack 1.5x under any status", () => {
+    expect(effective({ status: "Burn", ability: "Guts" }).Atk).toBe(150)
+    expect(effective({ status: "Poison", ability: "Guts" }).Atk).toBe(150)
+    expect(statusStatEffects(buildPokemon({ status: "Burn", ability: "Guts" })).halvedStat).toBeNull()
+  })
+
+  test("Quick Feet ignores paralysis and raises Speed 1.5x under any status", () => {
+    expect(effective({ status: "Paralysis", ability: "Quick Feet" }).Spe).toBe(150)
+    expect(effective({ status: "Sleep", ability: "Quick Feet" }).Spe).toBe(150)
+    expect(statusStatEffects(buildPokemon({ status: "Paralysis", ability: "Quick Feet" })).halvedStat).toBeNull()
+  })
+
+  test("Guts does not stop paralysis from halving Speed", () => {
+    expect(effective({ status: "Paralysis", ability: "Guts" })).toMatchObject({ Atk: 150, Spe: 50 })
+  })
+
+  test("frostbite has no ability exception", () => {
+    expect(effective({ status: "Freeze", ability: "Guts" })).toMatchObject({ Atk: 150, SpA: 50 })
   })
 })

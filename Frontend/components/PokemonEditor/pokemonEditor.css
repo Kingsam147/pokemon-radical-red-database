@@ -279,6 +279,15 @@
 .pokemon-editor-final-stat-cell {
   @apply h-7 text-sm px-1 border rounded bg-muted flex items-center justify-center font-semibold w-full;
 }
+.pokemon-editor-final-stat-burn {
+  color: var(--status-burn);
+}
+.pokemon-editor-final-stat-paralysis {
+  color: var(--status-paralysis);
+}
+.pokemon-editor-final-stat-frostbite {
+  color: var(--status-frostbite);
+}
 
 /* ── Move display buttons ───────────────────────────────── */
 .pokemon-editor-moves-container {
