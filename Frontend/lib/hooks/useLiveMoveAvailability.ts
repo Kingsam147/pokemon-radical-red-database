@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import { Pokemon, PokemonMove } from "@/lib/utils/types.ts"
 import { getMoveAvailability, GetMoveAvailabilityParams } from "@/lib/api/moveAvailability"
 
-const MOVE_AVAILABILITY_DEBOUNCE_MS = 500
+const MOVE_AVAILABILITY_DEBOUNCE_MS = 200
 
 export type MoveAvailabilitySettings = {
   checkedTMs: string[]

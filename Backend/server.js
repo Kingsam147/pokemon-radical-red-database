@@ -78,7 +78,6 @@ const init = mongoose.connect(MONGODB_URI, {
     await loadModels();
     HydrationService.load();
 
-    app.use('/misc/damage', rateLimiter.calcLimiter);
     app.use('/misc', require('./interfaces/routes/miscRoutes'));
     app.use('/public', require('./interfaces/routes/publicRoutes'));
     app.use('/api/guest/init', rateLimiter.guestInitLimiter);

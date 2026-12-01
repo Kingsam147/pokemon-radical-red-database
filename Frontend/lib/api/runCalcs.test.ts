@@ -3,17 +3,10 @@ import type { Dispatch, SetStateAction } from "react"
 import type { Pokemon, PokemonMove, PokemonStats, DamageResult } from "@/lib/utils/types"
 import type { Hazards } from "@/lib/hooks/useBattleField"
 
-vi.mock("@/lib/api/misc", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/api/misc")>()
-  return {
-    ...actual,
-    postDamageCalc: vi.fn(),
-    fetchCalculateDamageBatch: vi.fn(),
-  }
-})
+vi.mock("@/lib/calc/radicalRedCalc", () => ({ calculateDamage: vi.fn() }))
 
 import { runCalc, runAllCalcs, resolveDefenderSlot, buildSwitchInCalcCandidates, fetchSwitchInKOChances } from "@/lib/api/runCalcs"
-import { postDamageCalc, fetchCalculateDamageBatch } from "@/lib/api/misc"
+import { calculateDamage } from "@/lib/calc/radicalRedCalc"
 
 const stats: PokemonStats = { HP: 100, Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100 }
 
@@ -77,23 +70,23 @@ describe("runCalc", () => {
     setCalcLoadingKeys = vi.fn()
   })
 
-  test("cache miss calls postDamageCalc once and caches the result for next time", async () => {
+  test("a cache miss runs the local calculator once and caches the result for next time", async () => {
     const p1 = buildPokemon("Runcalc-Attacker-A", ["Ember"])
     const p2 = buildPokemon("Runcalc-Defender-A", ["Tackle"])
     const args = commonArgs(p1, p2)
     const result = fakeResult("first calc")
-    vi.mocked(postDamageCalc).mockResolvedValue({ calculation: result })
+    vi.mocked(calculateDamage).mockReturnValue(result)
 
     await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
-    expect(postDamageCalc).toHaveBeenCalledTimes(1)
+    expect(calculateDamage).toHaveBeenCalledTimes(1)
     expect(setDamageResults).toHaveBeenCalled()
     const updater = setDamageResults.mock.calls[0][0] as (prev: Record<string, DamageResult | null>) => Record<string, DamageResult | null>
     expect(updater({})).toEqual({ "p1-0-move0": result })
 
-    // Second call with the identical matchup must hit the cache, not the network.
+    // Second call with the identical matchup must hit the cache, not recalculate.
     await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
-    expect(postDamageCalc).toHaveBeenCalledTimes(1)
+    expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
 
   test("skips the call entirely when there is no defender or the move slot is empty", async () => {
@@ -103,7 +96,7 @@ describe("runCalc", () => {
 
     await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
-    expect(postDamageCalc).not.toHaveBeenCalled()
+    expect(calculateDamage).not.toHaveBeenCalled()
     expect(setDamageResults).not.toHaveBeenCalled()
   })
 })
@@ -142,11 +135,11 @@ describe("runCalc doubles targeting", () => {
     const enemyLeft = buildPokemon("Target-Enemy-Left", ["None"])
     const enemyRight = buildPokemon("Target-Enemy-Right", ["None"])
     const args = commonArgs(attacker, enemyLeft)
-    vi.mocked(postDamageCalc).mockResolvedValue({ calculation: fakeResult("right target") })
+    vi.mocked(calculateDamage).mockReturnValue(fakeResult("right target"))
 
     await runCalc(1, 0, 0, attacker, 1, args.player1Bench, [enemyLeft, enemyRight, null, null, null, null], args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.abilityToggles, args.moveCrits, args.moveZPowered, vi.fn(), vi.fn())
 
-    expect(vi.mocked(postDamageCalc).mock.calls[0][0].defender.name).toBe("Target-Enemy-Right")
+    expect(vi.mocked(calculateDamage).mock.calls[0][0].defender.name).toBe("Target-Enemy-Right")
   })
 })
 
@@ -160,21 +153,18 @@ describe("runAllCalcs", () => {
     setCalcLoadingKeys = vi.fn()
   })
 
-  test("bundles every move of the editor's own attacker into a single batch request, ignoring the opposing side", async () => {
+  test("calculates every move of the editor's own attacker and applies them in one state update, ignoring the opposing side", async () => {
     const p1 = buildPokemon("Runallcalcs-Attacker-A", ["Flamethrower", "Air Slash"])
     const p2 = buildPokemon("Runallcalcs-Defender-A", ["Surf", "Ice Beam"])
     const args = commonArgs(p1, p2)
-    vi.mocked(fetchCalculateDamageBatch).mockResolvedValue([
-      { key: "p1-0-move0", calculation: fakeResult("p1 move0") },
-      { key: "p1-0-move1", calculation: fakeResult("p1 move1") },
-    ])
+    vi.mocked(calculateDamage).mockImplementation(input => fakeResult(input.move.name))
 
     await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
-    expect(fetchCalculateDamageBatch).toHaveBeenCalledTimes(1)
-    const batchItems = vi.mocked(fetchCalculateDamageBatch).mock.calls[0][0]
-    expect(batchItems.map(item => item.key)).toEqual(["p1-0-move0", "p1-0-move1"])
-    expect(postDamageCalc).not.toHaveBeenCalled()
+    expect(vi.mocked(calculateDamage).mock.calls.map(call => call[0].move.name)).toEqual(["Flamethrower", "Air Slash"])
+    expect(setDamageResults).toHaveBeenCalledTimes(1)
+    const updater = setDamageResults.mock.calls[0][0] as (prev: Record<string, DamageResult | null>) => Record<string, DamageResult | null>
+    expect(Object.keys(updater({}))).toEqual(["p1-0-move0", "p1-0-move1"])
   })
 
   test("a second active slot in doubles gets its own auto-calculated results keyed by its slot", async () => {
@@ -185,36 +175,37 @@ describe("runAllCalcs", () => {
     const args = commonArgs(leftAttacker, enemyLeft)
     const player1Bench = [leftAttacker, rightAttacker, null, null, null, null]
     const player2Bench = [enemyLeft, enemyRight, null, null, null, null]
-    vi.mocked(fetchCalculateDamageBatch).mockResolvedValue([{ key: "p1-1-move0", calculation: fakeResult("right") }])
+    vi.mocked(calculateDamage).mockReturnValue(fakeResult("right"))
 
     await runAllCalcs(1, 1, rightAttacker, 0, player1Bench, player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, "doubles", args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
-    const batchItems = vi.mocked(fetchCalculateDamageBatch).mock.calls[0][0]
-    expect(batchItems.map(item => item.key)).toEqual(["p1-1-move0"])
-    expect(batchItems[0].payload.attacker.name).toBe("Doubles-Right-Attacker")
+    expect(vi.mocked(calculateDamage).mock.calls[0][0].attacker.name).toBe("Doubles-Right-Attacker")
+    const updater = setDamageResults.mock.calls[0][0] as (prev: Record<string, DamageResult | null>) => Record<string, DamageResult | null>
+    expect(Object.keys(updater({}))).toEqual(["p1-1-move0"])
   })
 
-  test("a matchup already resolved by runCalc is served from cache with no batch request", async () => {
+  test("a matchup already resolved by runCalc is served from cache without recalculating", async () => {
     const p1 = buildPokemon("Runallcalcs-Attacker-B", ["Earthquake"])
     const p2 = buildPokemon("Runallcalcs-Defender-B", ["None"])
     const args = commonArgs(p1, p2)
-    vi.mocked(postDamageCalc).mockResolvedValue({ calculation: fakeResult("prewarmed") })
+    vi.mocked(calculateDamage).mockReturnValue(fakeResult("prewarmed"))
 
     await runCalc(1, 0, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
     await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
-    expect(fetchCalculateDamageBatch).not.toHaveBeenCalled()
+    expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
 
-  test("a per-item batch failure does not block the other results from being cached and set", async () => {
+  test("one move failing to calculate does not block the other results from being cached and set", async () => {
     const p1 = buildPokemon("Runallcalcs-Attacker-C", ["Good Move", "Bad Move"])
     const p2 = buildPokemon("Runallcalcs-Defender-C", ["None"])
     const args = commonArgs(p1, p2)
-    vi.mocked(fetchCalculateDamageBatch).mockResolvedValue([
-      { key: "p1-0-move0", calculation: fakeResult("good") },
-      { key: "p1-0-move1", error: "Move \"Bad Move\" not found in database" },
-    ])
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.mocked(calculateDamage).mockImplementation(input => {
+      if (input.move.name === "Bad Move") throw new Error("Move \"Bad Move\" not found")
+      return fakeResult("good")
+    })
 
     await runAllCalcs(1, 0, p1, 0, args.player1Bench, args.player2Bench, args.p1Hazards, args.p2Hazards, args.activeEffects, args.battleMode, args.abilityToggles, args.moveCrits, args.moveZPowered, setDamageResults, setCalcLoadingKeys)
 
@@ -254,25 +245,24 @@ describe("switch-in calcs (singles)", () => {
     expect(candidates[0].payload.field).toMatchObject({ gameType: "Singles", defenderSide: { isSR: true } })
   })
 
-  test("fetches KO results in one batch, then serves the repeat from cache", async () => {
+  test("calculates KO results once, then serves the repeat from cache", async () => {
     const attacker = buildPokemon("Switchin-Attacker-C", ["Tackle"])
     const enemy = buildPokemon("Switchin-Enemy-C", ["None"])
     const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, noHazards, [])
     const koChance = { n: 2, guaranteed: true, text: "guaranteed 2HKO" }
-    vi.mocked(fetchCalculateDamageBatch).mockResolvedValue([
-      { key: "switchin-0-move0", calculation: { ...fakeResult("ko"), koChance } },
-    ])
+    vi.mocked(calculateDamage).mockReturnValue({ ...fakeResult("ko"), koChance })
 
     expect(await fetchSwitchInKOChances(candidates)).toEqual({ "switchin-0-move0": koChance })
     expect(await fetchSwitchInKOChances(candidates)).toEqual({ "switchin-0-move0": koChance })
-    expect(fetchCalculateDamageBatch).toHaveBeenCalledTimes(1)
+    expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
 
-  test("a failed batch leaves the scores without KO results instead of throwing", async () => {
+  test("a failed calculation leaves the scores without KO results instead of throwing", async () => {
     const attacker = buildPokemon("Switchin-Attacker-D", ["Tackle"])
     const enemy = buildPokemon("Switchin-Enemy-D", ["None"])
     const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, noHazards, [])
-    vi.mocked(fetchCalculateDamageBatch).mockRejectedValue(new Error("network down"))
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.mocked(calculateDamage).mockImplementation(() => { throw new Error("unknown species") })
 
     expect(await fetchSwitchInKOChances(candidates)).toEqual({})
   })

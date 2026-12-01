@@ -8,8 +8,6 @@ import "./toolSidebar.css"
 type Props = {
     sidebarOpen: boolean,
     setSidebarOpen: (open: boolean) => void
-    notes: string
-    setNotes: (notes: string) => void
     checkedTMs: string[]
     toggleCheckedTM: (moveName: string) => void
     tutorTier: number | null
@@ -21,7 +19,7 @@ type Props = {
 }
 
 export default function ToolSidebar({
-    sidebarOpen, setSidebarOpen, notes, setNotes,
+    sidebarOpen, setSidebarOpen,
     checkedTMs, toggleCheckedTM, tutorTier, setTutorTier,
     restrictedMode, setRestrictedMode,
     eggMovesAvailable, setEggMovesAvailable,
@@ -78,8 +76,6 @@ export default function ToolSidebar({
                             id="sidebar-notes"
                             title="Battle notes and observations"
                             placeholder="Type your battle notes here..."
-                            value={notes}
-                            onChange={(e) => setNotes(e.target.value)}
                             className="tool-sidebar-notes-textarea"
                         />
                     </div>

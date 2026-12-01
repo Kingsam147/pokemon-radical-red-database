@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
 import { runCalc, runAllCalcs, resolveDefenderSlot } from "@/lib/api/runCalcs"
+import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
 import {
     PokemonStats,
@@ -29,7 +30,8 @@ import { activateSession, patchSession, saveSession } from "@/lib/api/session";
 import { buildMoveSelectorOptions } from "./moveSelectorOptions";
 import "./pokemonEditor.css"
 
-const EDIT_DEBOUNCE_MS = 500;
+// Background session saves are batched more loosely; they never block the UI.
+const SESSION_PATCH_DEBOUNCE_MS = 500;
 
 type Props = {
     pokemon: Pokemon | null
@@ -67,15 +69,6 @@ type Props = {
 
 const DOUBLES_ACTIVE_SLOTS = [0, 1]
 
-// Every Pokemon field that changes a damage calc, as one stable string for effect deps.
-const calcInputSignature = (pokemon: Pokemon | null | undefined): string => {
-    if (!pokemon) return "none"
-    return JSON.stringify([
-        pokemon.name, pokemon.level, pokemon.nature?.name, pokemon.item?.name, pokemon.ability?.name,
-        pokemon.currentHp, pokemon.status, pokemon.gender, pokemon.form?.formName,
-        pokemon.EVs, pokemon.IVs, pokemon.statBoosts,
-    ])
-}
 
 export default function PokemonEditor({
     pokemon, player, slotIndex,
@@ -196,7 +189,7 @@ export default function PokemonEditor({
         if (patchTimerRef.current) clearTimeout(patchTimerRef.current);
         patchTimerRef.current = setTimeout(() => {
             patchSession(sessionId, changes).catch(() => {});
-        }, EDIT_DEBOUNCE_MS);
+        }, SESSION_PATCH_DEBOUNCE_MS);
     };
 
     const handleSave = async () => {
@@ -221,29 +214,33 @@ export default function PokemonEditor({
 
     // Each editor shows only its own slot's damage, so it only calculates its own moves
     // against its resolved target, and re-runs when either side of that matchup changes.
-    const lastCalcPokemonNameRef = useRef<string | undefined>(undefined);
-
-    useEffect(() => {
-        if (!pokemon) return;
-        const runCalcsNow = () => {
-            lastCalcPokemonNameRef.current = pokemon.name;
-            runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys)
-        };
-        if (lastCalcPokemonNameRef.current !== pokemon.name) {
-            runCalcsNow();
-            return;
-        }
-        const timer = setTimeout(runCalcsNow, EDIT_DEBOUNCE_MS);
-        return () => clearTimeout(timer);
-    }, [
-        calcInputSignature(pokemon),
-        calcInputSignature(defender),
+    // Clicked or selected changes recalculate at once; when only typed numbers changed,
+    // the calculation waits for a short pause in typing.
+    const instantCalcSignature = [
+        instantCalcInputSignature(pokemon),
+        instantCalcInputSignature(defender),
         defenderSlot,
         JSON.stringify(abilityToggles),
         JSON.stringify(activeEffects),
         fieldRecalcSignature,
         battleMode,
-    ]);
+    ].join("|");
+    const typedCalcSignature = `${typedCalcInputSignature(pokemon)}|${typedCalcInputSignature(defender)}`;
+    const lastInstantCalcSignatureRef = useRef<string | undefined>(undefined);
+
+    useEffect(() => {
+        if (!pokemon) return;
+        const runCalcsNow = () => {
+            runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, abilityToggles, moveCrits, moveZPowered, setDamageResults, setCalcLoadingKeys)
+        };
+        if (lastInstantCalcSignatureRef.current !== instantCalcSignature) {
+            lastInstantCalcSignatureRef.current = instantCalcSignature;
+            runCalcsNow();
+            return;
+        }
+        const timer = setTimeout(runCalcsNow, TYPED_INPUT_DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+    }, [instantCalcSignature, typedCalcSignature]);
 
     const prevMoveStateRef = useRef<{
         name?: string;
@@ -514,7 +511,7 @@ export default function PokemonEditor({
                                             const text = e.target.value;
                                             setPercentDraft({ pokemonName: pokemon.name, text });
                                             if (percentTimerRef.current) clearTimeout(percentTimerRef.current);
-                                            percentTimerRef.current = setTimeout(() => commitPercentDraft(text), EDIT_DEBOUNCE_MS);
+                                            percentTimerRef.current = setTimeout(() => commitPercentDraft(text), TYPED_INPUT_DEBOUNCE_MS);
                                         }}
                                         onBlur={() => {
                                             if (activePercentDraft !== null) commitPercentDraft(activePercentDraft);

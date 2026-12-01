@@ -1,5 +1,6 @@
-import { Pokemon, PokemonStats, PokemonMove, Nature, DamageResult } from "@/lib/utils/types.ts";
+import { Pokemon, PokemonStats, PokemonMove, Nature } from "@/lib/utils/types.ts";
 import { formatPokemonForAPI } from "@/lib/utils/formatters.ts";
+import type { CalcField } from "@/lib/calc/radicalRedCalc.ts";
 
 // fetches from backend
 
@@ -94,7 +95,7 @@ export interface DamageCalcPayload {
   attacker: ReturnType<typeof formatPokemonForAPI>;
   defender: ReturnType<typeof formatPokemonForAPI>;
   move: PokemonMove;
-  field: { weather?: string, terrain?: string };
+  field: CalcField;
   abilityToggles: Record<string, boolean>;
 }
 
@@ -106,7 +107,7 @@ export function buildDamageCalcPayload(
   defenderPlayer: number,
   defenderSlot: number,
   move: PokemonMove,
-  field: { weather?: string, terrain?: string },
+  field: CalcField,
   abilityToggles: Record<string, boolean>
 ): DamageCalcPayload {
     const attackerKey = `p${attackerPlayer}-${attackerSlot}`;
@@ -130,73 +131,6 @@ export function buildDamageCalcPayload(
       abilityToggles: mergedToggles
     };
 }
-
-export async function postDamageCalc(payload: DamageCalcPayload) {
-    try {
-      const res = await fetch(`${API_BASE}/misc/damage`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-      return res.json();
-    } catch (err) {
-      console.error("Failed to calculate damage:", err);
-      throw err;
-    }
-}
-
-export async function fetchCalculateDamage(
-  attacker: Pokemon,
-  attackerPlayer: number,
-  attackerSlot: number,
-  defender: Pokemon,
-  defenderPlayer: number,
-  defenderSlot: number,
-  move: PokemonMove,
-  field: { weather?: string, terrain?: string },
-  abilityToggles: Record<string, boolean>
-) {
-    const payload = buildDamageCalcPayload(
-      attacker, attackerPlayer, attackerSlot,
-      defender, defenderPlayer, defenderSlot,
-      move, field, abilityToggles
-    );
-    return postDamageCalc(payload);
-}
-
-export interface DamageCalcBatchItem {
-  key: string;
-  payload: DamageCalcPayload;
-}
-
-export interface DamageCalcBatchResult {
-  key: string;
-  calculation?: DamageResult;
-  error?: string;
-}
-
-export async function fetchCalculateDamageBatch(items: DamageCalcBatchItem[]): Promise<DamageCalcBatchResult[]> {
-    try {
-      const res = await fetch(`${API_BASE}/misc/damage/batch`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          calculations: items.map(item => ({ key: item.key, ...item.payload }))
-        })
-      });
-
-      if (!res.ok) throw new Error(`Request failed: ${res.status}`);
-      const json = await res.json();
-      return json.results;
-    } catch (err) {
-      console.error("Failed to calculate damage batch:", err);
-      throw err;
-    }
-}
-
-
 
 // function calls
 
