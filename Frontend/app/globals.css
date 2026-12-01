@@ -41,6 +41,8 @@
   --status-burn: oklch(0.55 0.21 27);
   --status-paralysis: oklch(0.62 0.15 85);
   --status-frostbite: oklch(0.6 0.13 230);
+  /* Stat text for a stat raised by an item or ability. */
+  --stat-boosted: oklch(0.5 0.2 305);
 }
 
 .dark {
@@ -79,6 +81,7 @@
   --status-burn: oklch(0.7 0.19 27);
   --status-paralysis: oklch(0.88 0.17 95);
   --status-frostbite: oklch(0.8 0.11 225);
+  --stat-boosted: oklch(0.75 0.15 305);
 }
 
 @theme inline {

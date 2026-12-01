@@ -1,6 +1,6 @@
 import { describe, test, expect } from "vitest"
 import type { Pokemon, PokemonStats } from "@/lib/utils/types"
-import { getEffectiveStats, readFieldConditions, statusStatEffects, FieldConditions } from "@/lib/battle/effectiveStats"
+import { getEffectiveStats, getStatModifiers, readFieldConditions, statusStatEffects, FieldConditions } from "@/lib/battle/effectiveStats"
 
 const flatStats: PokemonStats = { HP: 100, Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100 }
 const noField: FieldConditions = { cloudNineActive: false }
@@ -179,5 +179,41 @@ describe("status conditions", () => {
 
   test("frostbite has no ability exception", () => {
     expect(effective({ status: "Freeze", ability: "Guts" })).toMatchObject({ Atk: 150, SpA: 50 })
+  })
+})
+
+describe("getStatModifiers — names what changes each stat", () => {
+  const modifiers = (overrides: Parameters<typeof buildPokemon>[0], conditions: FieldConditions = noField) =>
+    getStatModifiers(buildPokemon(overrides), conditions, { applyStages: true })
+
+  test("an item boost is labelled with the item", () => {
+    expect(modifiers({ name: "Pikachu", item: "Light Ball" })).toEqual([
+      { source: "Light Ball", kind: "boost", multipliers: { Atk: 2, SpA: 2 } },
+    ])
+  })
+
+  test("an ability boost and an item boost are listed separately", () => {
+    expect(modifiers({ ability: "Huge Power", item: "Choice Band" })).toEqual([
+      { source: "Huge Power", kind: "boost", multipliers: { Atk: 2 } },
+      { source: "Choice Band", kind: "boost", multipliers: { Atk: 1.5 } },
+    ])
+  })
+
+  test("a weather ability is only listed while its weather is up and not suppressed", () => {
+    expect(modifiers({ ability: "Chlorophyll" })).toEqual([])
+    expect(modifiers({ ability: "Chlorophyll" }, { weather: "Sun", cloudNineActive: false })).toHaveLength(1)
+    expect(modifiers({ ability: "Chlorophyll" }, { weather: "Sun", cloudNineActive: true })).toEqual([])
+  })
+
+  test("a status drop is labelled as status, separate from a Guts boost", () => {
+    expect(modifiers({ status: "Burn" })).toEqual([{ source: "Burn", kind: "status", multipliers: { Atk: 0.5 } }])
+    expect(modifiers({ status: "Paralysis", ability: "Guts" })).toEqual([
+      { source: "Guts", kind: "boost", multipliers: { Atk: 1.5 } },
+      { source: "Paralysis", kind: "status", multipliers: { Spe: 0.5 } },
+    ])
+  })
+
+  test("a Pokemon with nothing active has no modifiers", () => {
+    expect(modifiers({})).toEqual([])
   })
 })

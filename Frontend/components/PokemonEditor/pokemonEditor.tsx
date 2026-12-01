@@ -27,7 +27,7 @@ import { fetchTypeInteractions } from "@/lib/api/misc"
 import { useAuth0 } from "@auth0/auth0-react";
 import { activateSession, patchSession, saveSession } from "@/lib/api/session";
 import { buildMoveSelectorOptions } from "./moveSelectorOptions";
-import { statusStatEffects } from "@/lib/battle/effectiveStats";
+import { EffectiveStats, StatModifier, getEffectiveStats, getStatModifiers, readFieldConditions } from "@/lib/battle/effectiveStats";
 import "./pokemonEditor.css"
 
 // Background session saves are batched more loosely; they never block the UI.
@@ -75,6 +75,33 @@ type Props = {
 }
 
 const DOUBLES_ACTIVE_SLOTS = [0, 1]
+
+const BOOSTED_STAT_CLASS = "pokemon-editor-final-stat-boosted"
+
+type BattleStatName = "Atk" | "Def" | "SpA" | "SpD" | "Spe"
+
+// A Final stat with every active item / ability / status multiplier applied. A status
+// drop keeps its status color; otherwise any boost turns the number purple.
+const finalStatDisplay = (
+    effectiveStats: EffectiveStats,
+    modifiers: StatModifier[],
+    stat: BattleStatName,
+): { value: number, className?: string, title?: string } => {
+    const active = modifiers.filter(modifier => (modifier.multipliers[stat] ?? 1) !== 1)
+    const statusModifier = active.find(modifier => modifier.kind === "status")
+    const statusDisplay = statusModifier ? STATUS_STAT_DISPLAY[statusModifier.source] : undefined
+    const boosts = active.filter(modifier => modifier.kind === "boost")
+    const descriptions = [
+        ...(statusDisplay ? [`Halved by ${statusDisplay.label}`] : []),
+        ...boosts.map(modifier => `Boosted by ${modifier.source} (×${modifier.multipliers[stat]})`),
+    ]
+    const boostClass = boosts.length > 0 ? BOOSTED_STAT_CLASS : undefined
+    return {
+        value: effectiveStats[stat],
+        className: statusDisplay ? statusDisplay.className : boostClass,
+        title: descriptions.length > 0 ? descriptions.join(" · ") : undefined,
+    }
+}
 
 
 export default function PokemonEditor({
@@ -287,6 +314,12 @@ export default function PokemonEditor({
     if (!pokemon) return null;
 
     const moveSelectorOptions = buildMoveSelectorOptions(restrictedMode, player, pokemon.allMoves, allMoveOptions);
+
+    const activeSlotCount = isDoubles ? DOUBLES_ACTIVE_SLOTS.length : 1;
+    const pokemonOnField = [...player1Bench.slice(0, activeSlotCount), ...player2Bench.slice(0, activeSlotCount)];
+    const fieldConditions = readFieldConditions(activeEffects, pokemonOnField);
+    const effectiveStats = getEffectiveStats(pokemon, fieldConditions, { applyStages: true });
+    const statModifiers = getStatModifiers(pokemon, fieldConditions, { applyStages: true });
 
     const getSaveButtonClass = () => {
         if (saveStatus === 'saved') return "pokemon-editor-save-button pokemon-editor-save-button-saved";
@@ -571,9 +604,9 @@ export default function PokemonEditor({
 
                                         {(["HP", "Atk", "Def", "SpA", "SpD", "Spe"] as const).map((stat) => {
                                             const statLabels = { HP: "HP", Atk: "Atk", Def: "Def", SpA: "SpA", SpD: "SpD", Spe: "Spe" }
-                                            const statusEffects = statusStatEffects(pokemon);
-                                            const statusDisplay = statusEffects.halvedStat === stat ? STATUS_STAT_DISPLAY[statusEffects.statusName] : undefined;
-                                            const finalStat = statusDisplay ? Math.floor(pokemon.finalStats[stat] / 2) : pokemon.finalStats[stat];
+                                            const finalDisplay = stat === "HP"
+                                                ? { value: pokemon.finalStats.HP, className: undefined, title: undefined }
+                                                : finalStatDisplay(effectiveStats, statModifiers, stat);
                                             const isIncrease = stat !== "HP" && pokemon.nature.increase === stat && pokemon.nature.increase !== pokemon.nature.decrease;
                                             const isDecrease = stat !== "HP" && pokemon.nature.decrease === stat && pokemon.nature.increase !== pokemon.nature.decrease;
                                             const statLabelClass = isIncrease
@@ -605,10 +638,10 @@ export default function PokemonEditor({
                                                         </select>
                                                     )}
                                                     <div
-                                                        className={statusDisplay ? `pokemon-editor-final-stat-cell ${statusDisplay.className}` : "pokemon-editor-final-stat-cell"}
-                                                        title={statusDisplay ? `Halved by ${statusDisplay.label}` : undefined}
+                                                        className={finalDisplay.className ? `pokemon-editor-final-stat-cell ${finalDisplay.className}` : "pokemon-editor-final-stat-cell"}
+                                                        title={finalDisplay.title}
                                                     >
-                                                        {finalStat}
+                                                        {finalDisplay.value}
                                                     </div>
                                                 </Fragment>
                                             )
