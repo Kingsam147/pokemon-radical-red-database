@@ -3,6 +3,7 @@ import { useState, useEffect } from "react"
 const CHECKED_TMS_STORAGE_KEY = "rr_checked_tms"
 const TUTOR_TIER_STORAGE_KEY = "rr_tutor_tier"
 const RESTRICTED_MODE_STORAGE_KEY = "rr_restricted_mode"
+const EGG_MOVES_STORAGE_KEY = "rr_egg_moves"
 
 export function readStoredCheckedTMs(): string[] {
   if (typeof window === "undefined") {
@@ -40,6 +41,18 @@ export function readStoredRestrictedMode(): boolean {
   }
 }
 
+export function readStoredEggMovesAvailable(): boolean {
+  if (typeof window === "undefined") {
+    return false
+  }
+  try {
+    const stored = window.localStorage.getItem(EGG_MOVES_STORAGE_KEY)
+    return stored === null ? false : JSON.parse(stored) === true
+  } catch {
+    return false
+  }
+}
+
 export function nextCheckedTMs(current: string[], moveName: string): string[] {
   return current.includes(moveName)
     ? current.filter((name) => name !== moveName)
@@ -57,6 +70,7 @@ export function useUIState() {
   const [checkedTMs, setCheckedTMs] = useState<string[]>([])
   const [tutorTier, setTutorTier] = useState<number | null>(null)
   const [restrictedMode, setRestrictedMode] = useState<boolean>(false)
+  const [eggMovesAvailable, setEggMovesAvailable] = useState<boolean>(false)
   const [hydrated, setHydrated] = useState(false)
 
   useEffect(() => {
@@ -69,6 +83,7 @@ export function useUIState() {
     setCheckedTMs(readStoredCheckedTMs())
     setTutorTier(readStoredTutorTier())
     setRestrictedMode(readStoredRestrictedMode())
+    setEggMovesAvailable(readStoredEggMovesAvailable())
     setHydrated(true)
     /* eslint-enable react-hooks/set-state-in-effect */
   }, [])
@@ -90,6 +105,11 @@ export function useUIState() {
     window.localStorage.setItem(RESTRICTED_MODE_STORAGE_KEY, JSON.stringify(restrictedMode))
   }, [restrictedMode, hydrated])
 
+  useEffect(() => {
+    if (!hydrated) return
+    window.localStorage.setItem(EGG_MOVES_STORAGE_KEY, JSON.stringify(eggMovesAvailable))
+  }, [eggMovesAvailable, hydrated])
+
   const toggleCheckedTM = (moveName: string) => {
     setCheckedTMs((previous) => nextCheckedTMs(previous, moveName))
   }
@@ -102,5 +122,7 @@ export function useUIState() {
     checkedTMs, toggleCheckedTM,
     tutorTier, setTutorTier,
     restrictedMode, setRestrictedMode,
+    eggMovesAvailable, setEggMovesAvailable,
+    hydrated,
   }
 }

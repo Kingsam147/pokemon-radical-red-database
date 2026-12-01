@@ -1,12 +1,13 @@
 import apiClient from "@/lib/infrastructure/apiClient"
 import { PokemonMove } from "@/lib/utils/types.ts"
 
-type GetMoveAvailabilityParams = {
+export type GetMoveAvailabilityParams = {
   species: string
   form: string
   level: number
   checkedTMs: string[]
   tutorTier: number | null
+  eggMoves: boolean
 }
 
 // PUBLIC — no auth required: stateless movepool computation from species/level/checklist

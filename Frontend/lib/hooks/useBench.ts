@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Pokemon, PokemonStats, Gender, PokemonStatuses, Natures, Items } from "@/lib/utils/types.ts"
+import { Pokemon, PokemonStats, Gender, PokemonStatuses, Natures, Items, PokemonMove, PokemonMoves } from "@/lib/utils/types.ts"
 import { calcStats } from "@/lib/api/misc"
 import { POKEMON_SPRITES } from "@/lib/utils/sprites"
 import { toast } from "sonner"
@@ -8,6 +8,17 @@ type Options = {
   statusOptions: PokemonStatuses
   natureOptions: Natures
   itemOptions: Items
+  movesOptions: PokemonMoves
+}
+
+const moveKey = (moveName: string) => moveName.toLowerCase().replaceAll(/[^a-z0-9]/g, "")
+
+// The Pokemon's own learnset is checked first so a picked move keeps its
+// fromPreEvolution flag; any other move (Restricted Mode off, "None", or a Pokemon
+// whose learnset was never hydrated) comes from the full move list. Restricted Mode
+// only limits what the dropdown offers, so it is not re-checked here.
+export function resolveSelectedMove(pokemon: Pokemon, newMoveName: string, movesOptions: PokemonMoves): PokemonMove | undefined {
+  return pokemon.allMoves.find((move) => move.name === newMoveName) ?? movesOptions[moveKey(newMoveName)]
 }
 
 // boxKey uniquely identifies which box slot a card came from -- pokemon.ID is only the
@@ -21,7 +32,7 @@ export function isPokemonInBench(bench: (Pokemon | null)[], pokemon: Pokemon, bo
   return bench.some((p) => p?.ID === pokemon.ID)
 }
 
-export function useBench({ statusOptions, natureOptions, itemOptions }: Options) {
+export function useBench({ statusOptions, natureOptions, itemOptions, movesOptions }: Options) {
   const [player1Bench, setPlayer1Bench] = useState<(Pokemon | null)[]>(Array(6).fill(null))
   const [player2Bench, setPlayer2Bench] = useState<(Pokemon | null)[]>(Array(6).fill(null))
   const [draggedPokemon, setDraggedPokemon] = useState<{ pokemon: Pokemon; source: string } | null>(null)
@@ -167,8 +178,7 @@ export function useBench({ statusOptions, natureOptions, itemOptions }: Options)
         const updatedMoveset = p.moveset.map((m, idx) => {
           if (idx !== moveIndex) return m
           if (newMoveName && newMoveName !== m.name) {
-            const newMove = p.allMoves.find((mv) => mv.name === newMoveName)
-            return newMove ?? m
+            return resolveSelectedMove(p, newMoveName, movesOptions) ?? m
           }
           if (newType) return { ...m, type: newType }
           if (newCategory) return { ...m, category: newCategory }

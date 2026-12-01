@@ -16,12 +16,15 @@ type Props = {
     setTutorTier: (tier: number | null) => void
     restrictedMode: boolean
     setRestrictedMode: (restricted: boolean) => void
+    eggMovesAvailable: boolean
+    setEggMovesAvailable: (available: boolean) => void
 }
 
 export default function ToolSidebar({
     sidebarOpen, setSidebarOpen, notes, setNotes,
     checkedTMs, toggleCheckedTM, tutorTier, setTutorTier,
     restrictedMode, setRestrictedMode,
+    eggMovesAvailable, setEggMovesAvailable,
 }: Props) {
     const handleTutorTierClick = (tier: number) => {
         const isCurrentlyChecked = tutorTier !== null && tier <= tutorTier
@@ -80,6 +83,20 @@ export default function ToolSidebar({
                             className="tool-sidebar-notes-textarea"
                         />
                     </div>
+
+                    <label className="tool-sidebar-egg-moves-field">
+                        <input
+                            type="checkbox"
+                            title="Toggle egg moves"
+                            checked={eggMovesAvailable}
+                            onChange={(e) => setEggMovesAvailable(e.target.checked)}
+                            className="tool-sidebar-checkbox"
+                        />
+                        <span>
+                            <strong>Egg moves available</strong>: a Pokemon&apos;s own egg moves count as
+                            learnable in Restricted Mode.
+                        </span>
+                    </label>
 
                     <div className="tool-sidebar-field">
                         <div className="tool-sidebar-field-label">

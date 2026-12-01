@@ -26,6 +26,7 @@ import { ITEM_SPRITE, TYPE_SPRITES, FEMALE_POKEMON_SPRITES, TYPE_ICONS } from "@
 import { fetchTypeInteractions } from "@/lib/api/misc"
 import { useAuth0 } from "@auth0/auth0-react";
 import { activateSession, patchSession, saveSession } from "@/lib/api/session";
+import { buildMoveSelectorOptions } from "./moveSelectorOptions";
 import "./pokemonEditor.css"
 
 const EDIT_DEBOUNCE_MS = 500;
@@ -285,12 +286,7 @@ export default function PokemonEditor({
 
     if (!pokemon) return null;
 
-    // Restricted Mode only ever applies to player 1. On (and player 1): this Pokemon's
-    // own precomputed pool (yellow-highlighted where fromPreEvolution). Off, or player 2:
-    // every move in the game, ignoring allMoves entirely.
-    const moveSelectorOptions = restrictedMode && player === 1
-        ? pokemon.allMoves
-        : Object.values(allMoveOptions).sort((a, b) => a.name.localeCompare(b.name));
+    const moveSelectorOptions = buildMoveSelectorOptions(restrictedMode, player, pokemon.allMoves, allMoveOptions);
 
     const getSaveButtonClass = () => {
         if (saveStatus === 'saved') return "pokemon-editor-save-button pokemon-editor-save-button-saved";
