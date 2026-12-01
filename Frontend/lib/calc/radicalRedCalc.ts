@@ -140,7 +140,7 @@ interface AbilityFixDefender {
   ability?: string
   types: readonly string[]
   gender?: string
-  baseHP: number
+  maxHP: number
   currentHP: number
 }
 
@@ -208,7 +208,8 @@ const applyRadicalRedAbilityFixes = (
 
   if (defender.ability === "Primal Armor" && isSuperEffective(moveType, defender.types, typeChart)) modifier *= 0.5
 
-  if (defender.ability === "Blubber Defense" && defender.baseHP === defender.currentHP) modifier *= 0.5
+  // Blubber Defense halves damage while the holder is at full HP.
+  if (defender.ability === "Blubber Defense" && defender.currentHP >= defender.maxHP) modifier *= 0.5
   if (defender.ability === "Cash Splash" && moveType === "Fire") modifier *= 0.5
 
   return damageRolls.map(roll => Math.floor(roll * modifier))
@@ -357,7 +358,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
       ability: defender.ability,
       types: defenderPokemon.types,
       gender: defender.gender,
-      baseHP: defender.rawStats?.hp ?? 0,
+      maxHP: defender.maxHP || defenderPokemon.maxHP(),
       currentHP: defender.currentHP,
     },
     move,

@@ -863,3 +863,21 @@ describe("status conditions", () => {
     expect(calculateDamage(burnedCashSplash, {}).damage).toEqual(scaled(referenceDamage(burnedCashSplash), 2))
   })
 })
+
+describe("Blubber Defense", () => {
+  test("halves damage while the holder is at full HP", () => {
+    const fullHP = matchup({ defender: { ability: "Blubber Defense", currentHP: 274, maxHP: 274 } })
+    expect(calculateDamage(fullHP, {}).damage).toEqual(scaled(referenceDamage(fullHP), 0.5))
+  })
+
+  test("gives no reduction once the holder has lost any HP", () => {
+    const damaged = matchup({ defender: { ability: "Blubber Defense", currentHP: 273, maxHP: 274 } })
+    expect(calculateDamage(damaged, {}).damage).toEqual(referenceDamage(damaged))
+  })
+
+  test("falls back to the calculated max HP when the app sends none", () => {
+    const calculatedMaxHP = buildReferencePokemon(abomasnowDefender).maxHP()
+    const fullHP = matchup({ defender: { ability: "Blubber Defense", currentHP: calculatedMaxHP, maxHP: undefined } })
+    expect(calculateDamage(fullHP, {}).damage).toEqual(scaled(referenceDamage(fullHP), 0.5))
+  })
+})
