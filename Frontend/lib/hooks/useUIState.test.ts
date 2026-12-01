@@ -1,5 +1,5 @@
 import { describe, test, expect, afterEach, vi } from "vitest"
-import { readStoredCheckedTMs, readStoredTutorTier, readStoredRestrictedMode, nextCheckedTMs } from "@/lib/hooks/useUIState"
+import { readStoredCheckedTMs, readStoredTutorTier, readStoredRestrictedMode, readStoredEggMovesAvailable, nextCheckedTMs } from "@/lib/hooks/useUIState"
 
 function stubLocalStorage(values: Record<string, string>) {
   vi.stubGlobal("window", {
@@ -91,5 +91,29 @@ describe("readStoredRestrictedMode", () => {
   test("defaults to false when the stored value is malformed", () => {
     stubLocalStorage({ rr_restricted_mode: "{not json" })
     expect(readStoredRestrictedMode()).toBe(false)
+  })
+})
+
+describe("readStoredEggMovesAvailable", () => {
+  test("defaults to off when window is unavailable", () => {
+    vi.stubGlobal("window", undefined)
+    expect(readStoredEggMovesAvailable()).toBe(false)
+  })
+
+  test("defaults to off for a first-time visitor with nothing stored", () => {
+    stubLocalStorage({})
+    expect(readStoredEggMovesAvailable()).toBe(false)
+  })
+
+  test("restores a previously checked box", () => {
+    stubLocalStorage({ rr_egg_moves: "true" })
+    expect(readStoredEggMovesAvailable()).toBe(true)
+  })
+
+  test("treats a malformed or non-boolean stored value as off", () => {
+    stubLocalStorage({ rr_egg_moves: "{not json" })
+    expect(readStoredEggMovesAvailable()).toBe(false)
+    stubLocalStorage({ rr_egg_moves: "\"yes\"" })
+    expect(readStoredEggMovesAvailable()).toBe(false)
   })
 })

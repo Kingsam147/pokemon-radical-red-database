@@ -10,7 +10,7 @@ const species2 = {
     ],
     TMHMLearnsets: ['Pre Evo TM Move', 'Shared TM Move'],
     tutorLearnsets: ['Pre Evo Tutor Move'],
-    eggMovesLearnsets: [],
+    eggMovesLearnsets: ['Pre Evo Egg Move'],
     evolution: [['EVO_LEVEL', '16', 'Evolved']],
   },
   Evolved: {
@@ -21,7 +21,7 @@ const species2 = {
     ],
     TMHMLearnsets: ['Shared TM Move'],
     tutorLearnsets: [],
-    eggMovesLearnsets: [],
+    eggMovesLearnsets: ['Own Egg Move'],
     evolution: [],
   },
 };
@@ -33,6 +33,7 @@ const movesList = {};
 [
   'Pre Evo Low Level Move', 'Pre Evo High Level Move', 'Shared Level Move',
   'Pre Evo TM Move', 'Shared TM Move', 'Pre Evo Tutor Move', 'Own Level Move',
+  'Own Egg Move', 'Pre Evo Egg Move',
 ].forEach((name) => {
   const key = name.toLowerCase().replace(/[^a-z0-9]/g, '');
   movesList[key] = { name, type: 'Normal', category: 'Physical' };
@@ -166,6 +167,44 @@ describe('getMoveAvailability', () => {
     const inherited = tier0.json.mock.calls[0][0].allMoves.find((m) => m.name === 'Pre Evo Tutor Move');
     expect(inherited).toBeDefined();
     expect(inherited.fromPreEvolution).toBe(true);
+  });
+
+  test('leaves egg moves out unless the player has them unlocked', () => {
+    const res = mockRes();
+    getMoveAvailability(
+      { body: { species: 'Evolved', form: 'Evolved', level: 30, checkedTMs: [], tutorTier: null } },
+      res,
+    );
+    expect(res.json.mock.calls[0][0].allMoves.find((m) => m.name === 'Own Egg Move')).toBeUndefined();
+  });
+
+  test('adds the Pokemon\'s own egg moves, unflagged, when eggMoves is true', () => {
+    const res = mockRes();
+    getMoveAvailability(
+      { body: { species: 'Evolved', form: 'Evolved', level: 30, checkedTMs: [], tutorTier: null, eggMoves: true } },
+      res,
+    );
+    const eggMove = res.json.mock.calls[0][0].allMoves.find((m) => m.name === 'Own Egg Move');
+    expect(eggMove).toBeDefined();
+    expect(eggMove.fromPreEvolution).toBe(false);
+  });
+
+  test('never inherits a pre-evolution\'s egg moves, even with eggMoves on', () => {
+    const res = mockRes();
+    getMoveAvailability(
+      { body: { species: 'Evolved', form: 'Evolved', level: 30, checkedTMs: [], tutorTier: null, eggMoves: true } },
+      res,
+    );
+    expect(res.json.mock.calls[0][0].allMoves.find((m) => m.name === 'Pre Evo Egg Move')).toBeUndefined();
+  });
+
+  test('400s when eggMoves is not a boolean', () => {
+    const res = mockRes();
+    getMoveAvailability(
+      { body: { species: 'Evolved', form: 'Evolved', level: 30, checkedTMs: [], tutorTier: null, eggMoves: 'yes' } },
+      res,
+    );
+    expect(res.status).toHaveBeenCalledWith(400);
   });
 
   test('an invalid tutorTier falls back to no tutor moves instead of throwing', () => {
