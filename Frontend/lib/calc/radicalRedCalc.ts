@@ -70,6 +70,8 @@ export interface CalcInput {
   // Doubles only: how many opposing active Pokemon other than the defender have
   // Intimidate switched on. Each one lowers the attacker's Attack like in game.
   opposingIntimidateCount?: number
+  // How many times a multi-hit move lands. Unset keeps @smogon/calc's default.
+  moveHits?: number
 }
 
 // Same shape as the /misc/types type chart: { [defendingType]: { [attackingType]: multiplier } }.
@@ -329,6 +331,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
   const smogonMove = new Move(gen, move.name, {
     isCrit: Boolean(move.isCrit),
     overrides: move as MoveOptions["overrides"],
+    ...(input.moveHits ? { hits: input.moveHits } : {}),
   })
 
   const smogonField = new Field({

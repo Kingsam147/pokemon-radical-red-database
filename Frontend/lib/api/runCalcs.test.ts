@@ -319,6 +319,26 @@ describe("switch-in calcs (singles)", () => {
     expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
 
+  test("a random-hit-count move is calculated at its fewest hits, cached apart from the editor's calc", async () => {
+    const attacker = buildPokemon("Switchin-Attacker-E", ["Tackle"])
+    attacker.moveset = [{ name: "Bullet Seed", basePower: 25, type: "Grass", category: "Physical", multihit: [2, 5] }]
+    const enemy = buildPokemon("Switchin-Enemy-E", ["None"])
+    const args = commonArgs(attacker, enemy)
+
+    const switchInCandidate = buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])[0]
+    expect(switchInCandidate.payload.moveHits).toBe(2)
+
+    await runCalc(1, 0, 0, attacker, 0, args.player1Bench, args.player2Bench, noHazards, noHazards, [], "singles", {}, {}, vi.fn())
+    const editorPayload = vi.mocked(calculateDamage).mock.calls[0][0]
+    expect(editorPayload.moveHits).toBeUndefined()
+  })
+
+  test("a single-hit move carries no hit count", () => {
+    const attacker = buildPokemon("Switchin-Attacker-F", ["Tackle"])
+    const enemy = buildPokemon("Switchin-Enemy-F", ["None"])
+    expect(buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])[0].payload.moveHits).toBeUndefined()
+  })
+
   test("a failed calculation leaves the scores without KO results instead of throwing", async () => {
     const attacker = buildPokemon("Switchin-Attacker-D", ["Tackle"])
     const enemy = buildPokemon("Switchin-Enemy-D", ["None"])
