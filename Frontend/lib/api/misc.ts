@@ -97,6 +97,7 @@ export interface DamageCalcPayload {
   move: PokemonMove;
   field: CalcField;
   opposingIntimidateCount: number;
+  moveHits?: number;
 }
 
 export function buildDamageCalcPayload(
@@ -104,7 +105,8 @@ export function buildDamageCalcPayload(
   defender: Pokemon,
   move: PokemonMove,
   field: CalcField,
-  opposingIntimidateCount = 0
+  opposingIntimidateCount = 0,
+  moveHits?: number
 ): DamageCalcPayload {
     return {
       attacker: formatPokemonForAPI(attacker),
@@ -115,7 +117,8 @@ export function buildDamageCalcPayload(
         isZ: move.isZ ?? false,
       },
       field: field,
-      opposingIntimidateCount
+      opposingIntimidateCount,
+      ...(moveHits ? { moveHits } : {}),
     };
 }
 

@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vitest"
 import type { KOChance, Pokemon, PokemonMove } from "@/lib/utils/types"
 import type { EffectiveStats } from "@/lib/battle/effectiveStats"
-import { combineSwitchInScore, scoreSinglesSwitchIn, scoreDoublesSwitchIn, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
+import { combineSwitchInScore, scoreSinglesSwitchIn, scoreDoublesSwitchIn, switchInMoveHits, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
 
 const stats = (overrides: Partial<EffectiveStats> = {}): EffectiveStats => ({ Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100, ...overrides })
 
@@ -15,6 +15,35 @@ const NO_TYPE = { name: "None" }
 
 const buildPokemon = (moveset: PokemonMove[], type1: object = GROUND_TYPE, type2: object = NO_TYPE): Pokemon =>
   ({ name: "Testmon", moveset, type1, type2 } as unknown as Pokemon)
+
+describe("switchInMoveHits", () => {
+  const withMultihit = (name: string, multihit?: number | number[]): PokemonMove =>
+    ({ name, type: "Grass", category: "Physical", ...(multihit !== undefined ? { multihit } : {}) })
+  const holder = (ability: string, item: string): Pokemon =>
+    ({ name: "Testmon", ability: { name: ability }, item: { name: item }, moveset: [] } as unknown as Pokemon)
+  const plain = holder("Overgrow", "None")
+
+  test("a move with a random hit count is scored at its fewest hits", () => {
+    expect(switchInMoveHits(withMultihit("Bullet Seed", [2, 5]), plain)).toBe(2)
+  })
+
+  test("Skill Link always lands the maximum hits", () => {
+    expect(switchInMoveHits(withMultihit("Bullet Seed", [2, 5]), holder("Skill Link", "None"))).toBe(5)
+  })
+
+  test("Loaded Dice raises the fewest hits to 4", () => {
+    expect(switchInMoveHits(withMultihit("Bullet Seed", [2, 5]), holder("Overgrow", "Loaded Dice"))).toBe(4)
+  })
+
+  test.each([
+    ["Double Kick", 2],
+    ["Triple Axel", 3],
+    ["Population Bomb", 10],
+    ["Thunderbolt", undefined],
+  ] as const)("%s keeps the calculator's own hit count", (name, multihit) => {
+    expect(switchInMoveHits(withMultihit(name, multihit), plain)).toBeUndefined()
+  })
+})
 
 describe("wallsAttacker", () => {
   const physicalOnly = [move("Tackle", "Normal", "Physical")]

@@ -13,6 +13,22 @@ const isStatusMove = (move: PokemonMove): boolean => move.category === "Status"
 
 export const attackerMoves = (attacker: Pokemon): PokemonMove[] => attacker.moveset.filter(isRealMove)
 
+const LOADED_DICE_MINIMUM_HITS = 4
+
+// Switch-in scoring assumes a move with a random hit count (Bullet Seed's 2-5) lands
+// its fewest hits. Skill Link always hits the maximum and Loaded Dice never hits fewer
+// than 4. Fixed-count moves, and Triple Axel / Population Bomb style moves (a single
+// number with per-hit accuracy), return undefined to keep the calculator's own count.
+export const switchInMoveHits = (move: PokemonMove, attacker: Pokemon): number | undefined => {
+  const multihit = move.multihit
+  if (!Array.isArray(multihit) || multihit.length !== 2) return undefined
+  const minimum = Number(multihit[0])
+  const maximum = Number(multihit[1])
+  if (attacker.ability?.name === "Skill Link") return maximum
+  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, maximum)
+  return minimum
+}
+
 // The switch-in walls the attacker when its defenses meet or beat every offensive stat
 // the attacker actually uses: Def vs Atk if it has a physical move, SpD vs SpA if it has
 // a special move, both if it has both. An all-status attacker has nothing to wall.

@@ -4,6 +4,7 @@ import { Hazards } from "@/lib/hooks/useBattleField";
 import { buildDamageCalcPayload, DamageCalcPayload } from "@/lib/api/misc"
 import { getCachedDamageCalc, setCachedDamageCalc, buildCalcCacheKey, clearDamageCalcCache } from "@/lib/cache/damageCalcCache"
 import type { TypeChart } from "@/lib/calc/radicalRedCalc"
+import { switchInMoveHits } from "@/lib/battle/switchInScore"
 
 // The calculator (and @smogon/calc's data with it) is its own chunk, fetched on the
 // first calculation rather than shipped in the initial page bundle. Once loaded,
@@ -313,7 +314,9 @@ export const buildSwitchInCalcCandidates = (
         attacker,
         switchIn,
         { ...move, isCrit: false, isZ: false },
-        field
+        field,
+        0,
+        switchInMoveHits(move, attacker)
       );
       candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });
     });

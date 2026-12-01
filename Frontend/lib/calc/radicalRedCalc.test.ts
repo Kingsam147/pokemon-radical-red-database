@@ -562,6 +562,20 @@ const calculateAtHp = (currentHP: number, overrides: KOOverrides = {}) => calcul
   defender: { ...basePayload.defender, currentHP, ...(overrides.defender ?? {}) },
 }, {});
 
+describe("multi-hit hit count", () => {
+  const bulletSeed = { name: "Bullet Seed", isCrit: false, isZ: false, basePower: 25, type: "Grass", category: "Physical", flags: {}, multihit: [2, 5] }
+  const maxDamage = (moveHits?: number) =>
+    Math.max(...calculateDamage({ ...basePayload, move: bulletSeed, ...(moveHits ? { moveHits } : {}) }, {}).damage)
+
+  test("without a hit count the calculator keeps its default of 3 hits", () => {
+    expect(maxDamage()).toBe(maxDamage(3))
+  })
+
+  test("a hit count of 2 deals two thirds of the 3-hit damage", () => {
+    expect(maxDamage(2) * 3).toBe(maxDamage(3) * 2)
+  })
+})
+
 describe('koChance (floor(maxRoll * 0.96) single-roll KO)', () => {
   test.each([
     [52, 1, 'guaranteed OHKO'],
