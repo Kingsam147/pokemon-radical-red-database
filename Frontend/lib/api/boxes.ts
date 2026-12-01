@@ -45,6 +45,11 @@ export async function fetchClearBox(index: string) {
   return res.data;
 }
 
+export async function setAllBoxLevels(level: number): Promise<{ message: string, allBoxes: RawBox[] }> {
+  const res = await apiClient.patch('/myBoxes/levels', { level });
+  return res.data;
+}
+
 async function fetchAddToBox(boxIndex: string, payload: pokemonPayload) {
   const res = await apiClient.post(`/myBoxes/${boxIndex}`, payload);
   return res.data;
