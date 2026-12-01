@@ -12,7 +12,7 @@ vi.mock("@/lib/api/misc", async (importOriginal) => {
   }
 })
 
-import { runCalc, runAllCalcs, resolveDefenderSlot } from "@/lib/api/runCalcs"
+import { runCalc, runAllCalcs, resolveDefenderSlot, buildSwitchInCalcCandidates, fetchSwitchInKOChances } from "@/lib/api/runCalcs"
 import { postDamageCalc, fetchCalculateDamageBatch } from "@/lib/api/misc"
 
 const stats: PokemonStats = { HP: 100, Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100 }
@@ -222,5 +222,58 @@ describe("runAllCalcs", () => {
     const applied = lastUpdater({})
     expect(applied["p1-0-move0"]).toEqual(fakeResult("good"))
     expect(applied["p1-0-move1"]).toBeUndefined()
+  })
+})
+
+describe("switch-in calcs (singles)", () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  test("builds one calc per damaging move per occupied enemy slot, skipping status moves and empty slots", () => {
+    const attacker = buildPokemon("Switchin-Attacker-A", ["Tackle", "Ember"])
+    attacker.moveset.push({ name: "Toxic", type: "Poison", category: "Status" })
+    const enemyActive = buildPokemon("Switchin-Enemy-Active-A", ["None"])
+    const enemyBench = buildPokemon("Switchin-Enemy-Bench-A", ["None"])
+
+    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemyActive, null, enemyBench], noHazards, noHazards, [])
+
+    expect(candidates.map(candidate => candidate.resultKey)).toEqual([
+      "switchin-0-move0", "switchin-0-move1", "switchin-2-move0", "switchin-2-move1",
+    ])
+    expect(candidates[2].payload.defender.name).toBe("Switchin-Enemy-Bench-A")
+  })
+
+  test("player 2's hazards land on the Pokemon switching in", () => {
+    const attacker = buildPokemon("Switchin-Attacker-B", ["Tackle"])
+    const enemy = buildPokemon("Switchin-Enemy-B", ["None"])
+    const rocksOnEnemySide = { ...noHazards, sRock: true }
+
+    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, rocksOnEnemySide, [])
+
+    expect(candidates[0].payload.field).toMatchObject({ gameType: "Singles", defenderSide: { isSR: true } })
+  })
+
+  test("fetches KO results in one batch, then serves the repeat from cache", async () => {
+    const attacker = buildPokemon("Switchin-Attacker-C", ["Tackle"])
+    const enemy = buildPokemon("Switchin-Enemy-C", ["None"])
+    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, noHazards, [])
+    const koChance = { n: 2, guaranteed: true, text: "guaranteed 2HKO" }
+    vi.mocked(fetchCalculateDamageBatch).mockResolvedValue([
+      { key: "switchin-0-move0", calculation: { ...fakeResult("ko"), koChance } },
+    ])
+
+    expect(await fetchSwitchInKOChances(candidates)).toEqual({ "switchin-0-move0": koChance })
+    expect(await fetchSwitchInKOChances(candidates)).toEqual({ "switchin-0-move0": koChance })
+    expect(fetchCalculateDamageBatch).toHaveBeenCalledTimes(1)
+  })
+
+  test("a failed batch leaves the scores without KO results instead of throwing", async () => {
+    const attacker = buildPokemon("Switchin-Attacker-D", ["Tackle"])
+    const enemy = buildPokemon("Switchin-Enemy-D", ["None"])
+    const candidates = buildSwitchInCalcCandidates(attacker, 0, [enemy], noHazards, noHazards, [])
+    vi.mocked(fetchCalculateDamageBatch).mockRejectedValue(new Error("network down"))
+
+    expect(await fetchSwitchInKOChances(candidates)).toEqual({})
   })
 })

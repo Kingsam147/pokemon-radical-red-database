@@ -88,7 +88,8 @@ export function resolveSingleBox(
       resolvedType1, resolvedType2, pokemon.level, resolvedNature, resolvedItem,
       resolvedAbility, resolvedAbilities, pokemon.baseStats, pokemon.EVs, pokemon.IVs,
       pokemon.finalStats.HP, pokemon.finalStats, resolvedMoves, resolvedAllMoves,
-      resolvedForm, pokemon.forms as unknown as PokemonForms, pokemon.gender, pokemon.femaleSprite, resolvedStatBoosts
+      resolvedForm, pokemon.forms as unknown as PokemonForms, pokemon.gender, pokemon.femaleSprite, resolvedStatBoosts,
+      undefined, pokemon.canEvolve ?? false
     );
   }
   return newBox;
@@ -170,7 +171,9 @@ export async function loadMyBoxes(abilityList: Abilities, itemsList: Items, natu
                     pokemon.forms, 
                     pokemon.gender,
                     pokemon.femaleSprite,
-                    resolvedStatBoosts
+                    resolvedStatBoosts,
+                    undefined,
+                    pokemon.canEvolve ?? false
       );
     }
     return newBox;

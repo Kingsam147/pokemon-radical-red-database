@@ -32,6 +32,11 @@ const normalizeMoveKey = (moveName) => String(moveName).toLowerCase().replace(/[
 const getMove = (moveName) => movesMap.get(normalizeMoveKey(moveName)) ?? null;
 const getAbility = (abilityName) => abilitiesMap.get(abilityName) ?? null;
 
+// Eviolite eligibility: the form has a real evolution left. Mega evolution is a
+// same-stage form change, so a species whose only entry is EVO_MEGA is fully evolved.
+const canEvolve = (speciesData) =>
+  Array.isArray(speciesData?.evolution) && speciesData.evolution.some(([method]) => method !== 'EVO_MEGA');
+
 const buildFormEntry = (formData, abilityIndex, activeSpeciesAbilityCount, EVs, IVs, nature, level, player) => {
   const baseName = formData.name.replace('_MEGA', '');
 
@@ -81,6 +86,7 @@ const buildFormEntry = (formData, abilityIndex, activeSpeciesAbilityCount, EVs, 
     baseStats: formBaseStats,
     finalStats: formFinalStats,
     allMoves: filteredMovesPool,
+    canEvolve: canEvolve(formData),
   };
 };
 
@@ -167,8 +173,9 @@ const hydrate = (entity, { includeAllMoves = true } = {}) => {
     moveset: move_ids,
     allMoves: filteredMoves,
     forms,
+    canEvolve: canEvolve(activeForm),
     version,
   };
 };
 
-module.exports = { load, hydrate, getMove, getAbility };
+module.exports = { load, hydrate, getMove, getAbility, canEvolve };

@@ -260,8 +260,27 @@ const performCalculation = ({ attacker, defender, move, field, abilityToggles = 
       `${Math.round(((correctedMax / defenderHP) * 100).toFixed(1))}%`,
     ],
     description,
+    koChance: computeKOChance(result, correctedMax),
     rrModifiersApplied: true,
   };
+};
+
+// Switch-in scoring judges KOs off one representative roll, floor(maxRoll * 0.96),
+// run through @smogon/calc's own KO logic so hazards on entry, end-of-turn residual
+// damage, and toxic all count. n is 0 when the move deals no damage or needs more than
+// 9 hits; `guaranteed` is true only when that single roll KOs in exactly n hits.
+const KO_ROLL_FACTOR = 0.96;
+
+const computeKOChance = (result, correctedMax) => {
+  const koDamage = Math.floor(correctedMax * KO_ROLL_FACTOR);
+  if (koDamage <= 0) return { n: 0, guaranteed: false, text: '' };
+  result.damage = koDamage;
+  try {
+    const koChance = result.kochance(false);
+    return { n: koChance.n ?? 0, guaranteed: koChance.chance === 1, text: koChance.text ?? '' };
+  } catch {
+    return { n: 0, guaranteed: false, text: '' };
+  }
 };
 
 module.exports = { calculate: performCalculation };

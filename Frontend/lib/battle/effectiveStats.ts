@@ -1,0 +1,175 @@
+import { Pokemon } from "@/lib/utils/types"
+
+export type BattleStat = "Atk" | "Def" | "SpA" | "SpD" | "Spe"
+export type EffectiveStats = Record<BattleStat, number>
+export type Weather = "Sun" | "Rain" | "Sand" | "Snow"
+export type Terrain = "Electric" | "Grassy"
+
+export interface FieldConditions {
+  weather?: Weather
+  terrain?: Terrain
+  cloudNineActive: boolean
+}
+
+const BATTLE_STATS: BattleStat[] = ["Atk", "Def", "SpA", "SpD", "Spe"]
+
+const WEATHER_EFFECTS: Record<string, Weather> = {
+  "Sun": "Sun",
+  "Harsh Sunshine": "Sun",
+  "Rain": "Rain",
+  "Heavy Rain": "Rain",
+  "Sand": "Sand",
+  "Snow": "Snow",
+}
+
+const TERRAIN_EFFECTS: Record<string, Terrain> = {
+  "Electric Terrain": "Electric",
+  "Grassy Terrain": "Grassy",
+}
+
+// Radical Red merged Air Lock into Cloud Nine, so it is the only weather suppressor.
+const WEATHER_SUPPRESSOR = "Cloud Nine"
+
+export const readFieldConditions = (
+  activeEffects: string[],
+  pokemonOnField: (Pokemon | null | undefined)[],
+): FieldConditions => {
+  const weatherEffect = activeEffects.find(effect => effect in WEATHER_EFFECTS)
+  const terrainEffect = activeEffects.find(effect => effect in TERRAIN_EFFECTS)
+  return {
+    weather: weatherEffect ? WEATHER_EFFECTS[weatherEffect] : undefined,
+    terrain: terrainEffect ? TERRAIN_EFFECTS[terrainEffect] : undefined,
+    cloudNineActive: pokemonOnField.some(pokemon => pokemon?.ability?.name === WEATHER_SUPPRESSOR),
+  }
+}
+
+type Multipliers = Partial<Record<BattleStat, number>>
+
+const ALWAYS_ON_ABILITIES: Record<string, Multipliers> = {
+  "Huge Power": { Atk: 2 },
+  "Pure Power": { Atk: 2 },
+  "Feline Power": { SpA: 2 },
+  "Feline Prowess": { SpA: 2 },
+  "Gorilla Tactics": { Atk: 1.5 },
+  "Sage Power": { SpA: 1.5 },
+  "Hustle": { Atk: 1.5 },
+  "Fur Coat": { Def: 2 },
+  // These set their own sun / Electric Terrain on entry, so their boost always applies.
+  "Orichalcum Pulse": { Atk: 1.33 },
+  "Hadron Engine": { SpA: 1.33 },
+}
+
+const WEATHER_ABILITIES: Record<string, { weather: Weather, multipliers: Multipliers }> = {
+  "Chlorophyll": { weather: "Sun", multipliers: { Spe: 2 } },
+  "Swift Swim": { weather: "Rain", multipliers: { Spe: 2 } },
+  "Sand Rush": { weather: "Sand", multipliers: { Spe: 2 } },
+  "Slush Rush": { weather: "Snow", multipliers: { Spe: 2 } },
+  "Flower Gift": { weather: "Sun", multipliers: { Atk: 1.5, SpD: 1.5 } },
+  "Solar Power": { weather: "Sun", multipliers: { SpA: 1.5 } },
+}
+
+const TERRAIN_ABILITIES: Record<string, { terrain: Terrain, multipliers: Multipliers }> = {
+  "Surge Surfer": { terrain: "Electric", multipliers: { Spe: 2 } },
+  "Grass Pelt": { terrain: "Grassy", multipliers: { Def: 1.5 } },
+}
+
+const ALWAYS_ON_ITEMS: Record<string, Multipliers> = {
+  "Choice Band": { Atk: 1.5 },
+  "Choice Specs": { SpA: 1.5 },
+  "Choice Scarf": { Spe: 1.5 },
+  "Assault Vest": { SpD: 1.5 },
+}
+
+const SPECIES_ITEMS: Record<string, { speciesPrefixes: string[], multipliers: Multipliers }> = {
+  "Light Ball": { speciesPrefixes: ["Pikachu"], multipliers: { Atk: 2, SpA: 2 } },
+  "Thick Club": { speciesPrefixes: ["Cubone", "Marowak"], multipliers: { Atk: 2 } },
+  "Deep Sea Tooth": { speciesPrefixes: ["Clamperl"], multipliers: { SpA: 2 } },
+  "Deep Sea Scale": { speciesPrefixes: ["Clamperl"], multipliers: { SpD: 2 } },
+  "Metal Powder": { speciesPrefixes: ["Ditto"], multipliers: { Def: 2 } },
+  "Quick Powder": { speciesPrefixes: ["Ditto"], multipliers: { Spe: 2 } },
+}
+
+const EVIOLITE_MULTIPLIERS: Multipliers = { Def: 1.5, SpD: 1.5 }
+
+// Mirrors Backend/stats/statCalculator.js finalStats. finalStats from the backend
+// already has stat stages baked in, so this rebuilds the +0 stat for a Pokemon that is
+// switching in (stages reset on entry).
+const unstagedStat = (pokemon: Pokemon, stat: BattleStat): number => {
+  const stage = pokemon.statBoosts?.[stat] ?? 0
+  if (stage === 0) return pokemon.finalStats[stat]
+  let natureMultiplier = 1
+  if (pokemon.nature && pokemon.nature.increase !== pokemon.nature.decrease) {
+    if (pokemon.nature.increase === stat) natureMultiplier = 1.1
+    if (pokemon.nature.decrease === stat) natureMultiplier = 0.9
+  }
+  const base = pokemon.baseStats[stat]
+  const iv = pokemon.IVs[stat]
+  const ev = pokemon.EVs[stat]
+  const levelScaled = Math.floor((2 * base + iv + Math.floor(ev / 4)) * pokemon.level / 100) + 5
+  return Math.floor(levelScaled * natureMultiplier)
+}
+
+// Protosynthesis / Quark Drive boost whichever non-HP stat is highest: 1.5x for Speed,
+// 1.3x for anything else. Ties resolve in Atk > Def > SpA > SpD > Spe order, as in-game.
+const highestStatBoost = (stats: EffectiveStats): Multipliers => {
+  let highest: BattleStat = "Atk"
+  for (const stat of BATTLE_STATS) {
+    if (stats[stat] > stats[highest]) highest = stat
+  }
+  return { [highest]: highest === "Spe" ? 1.5 : 1.3 }
+}
+
+const collectMultipliers = (
+  pokemon: Pokemon,
+  conditions: FieldConditions,
+  stats: EffectiveStats,
+): Multipliers[] => {
+  const multipliers: Multipliers[] = []
+  const abilityName = pokemon.ability?.name ?? ""
+  const itemName = pokemon.item?.name ?? ""
+  const weather = conditions.cloudNineActive ? undefined : conditions.weather
+
+  if (ALWAYS_ON_ABILITIES[abilityName]) multipliers.push(ALWAYS_ON_ABILITIES[abilityName])
+
+  const weatherAbility = WEATHER_ABILITIES[abilityName]
+  if (weatherAbility && weather === weatherAbility.weather) multipliers.push(weatherAbility.multipliers)
+
+  const terrainAbility = TERRAIN_ABILITIES[abilityName]
+  if (terrainAbility && conditions.terrain === terrainAbility.terrain) multipliers.push(terrainAbility.multipliers)
+
+  if (abilityName === "Protosynthesis" && weather === "Sun") multipliers.push(highestStatBoost(stats))
+  if (abilityName === "Quark Drive" && conditions.terrain === "Electric") multipliers.push(highestStatBoost(stats))
+
+  if (ALWAYS_ON_ITEMS[itemName]) multipliers.push(ALWAYS_ON_ITEMS[itemName])
+
+  const speciesItem = SPECIES_ITEMS[itemName]
+  if (speciesItem && speciesItem.speciesPrefixes.some(prefix => pokemon.name.startsWith(prefix))) {
+    multipliers.push(speciesItem.multipliers)
+  }
+
+  const canEvolve = pokemon.form?.canEvolve ?? pokemon.canEvolve ?? false
+  if (itemName === "Eviolite" && canEvolve) multipliers.push(EVIOLITE_MULTIPLIERS)
+
+  return multipliers
+}
+
+// The stats a Pokemon actually battles with: its stat (with or without current stages)
+// times every ability / item multiplier that is active under the given field conditions.
+export const getEffectiveStats = (
+  pokemon: Pokemon,
+  conditions: FieldConditions,
+  options: { applyStages: boolean },
+): EffectiveStats => {
+  const stats = {} as EffectiveStats
+  for (const stat of BATTLE_STATS) {
+    stats[stat] = options.applyStages ? pokemon.finalStats[stat] : unstagedStat(pokemon, stat)
+  }
+
+  const multipliers = collectMultipliers(pokemon, conditions, stats)
+  const boosted = { ...stats }
+  for (const stat of BATTLE_STATS) {
+    const combined = multipliers.reduce((product, multiplier) => product * (multiplier[stat] ?? 1), 1)
+    boosted[stat] = Math.floor(stats[stat] * combined)
+  }
+  return boosted
+}

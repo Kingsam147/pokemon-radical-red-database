@@ -1,10 +1,10 @@
 import React from "react";
-import { Pokemon, DamageResult } from "@/lib/utils/types";
+import { Pokemon, DamageResult, KOChance } from "@/lib/utils/types";
 import { Hazards } from "@/lib/hooks/useBattleField";
 import { postDamageCalc, fetchCalculateDamageBatch, buildDamageCalcPayload, DamageCalcPayload } from "@/lib/api/misc"
 import { getCachedDamageCalc, setCachedDamageCalc, buildCalcCacheKey } from "@/lib/cache/damageCalcCache"
 
-const buildField = (player: number, p1Hazards: Hazards, p2Hazards: Hazards, activeEffects: string[], battleMode: "singles" | "doubles") => {
+export const buildField =(player: number, p1Hazards: Hazards, p2Hazards: Hazards, activeEffects: string[], battleMode: "singles" | "doubles") => {
     const weather = activeEffects.find(e => ["Sun", "Rain", "Sand", "Snow", "Harsh Sunshine", "Heavy Rain", "Strong Winds"].includes(e));
     const terrainEffect = activeEffects.find(e => ["Electric Terrain", "Grassy Terrain", "Misty Terrain", "Psychic Terrain"].includes(e));
     const terrain = terrainEffect?.replace(" Terrain", "");
@@ -39,7 +39,7 @@ const buildField = (player: number, p1Hazards: Hazards, p2Hazards: Hazards, acti
     };
 };
 
-interface CalcCandidate {
+export interface CalcCandidate {
   resultKey: string;
   cacheKey: string;
   payload: DamageCalcPayload;
@@ -224,4 +224,68 @@ export const runAllCalcs = async (
       return next;
     });
   }
+};
+
+export const switchInCalcKey = (switchInSlot: number, moveIndex: number): string =>
+  `switchin-${switchInSlot}-move${moveIndex}`;
+
+// Singles switch-in scoring: player 1's active attacking every occupied player 2 slot
+// with each damaging move, with player 2's hazards hitting the Pokemon on entry.
+export const buildSwitchInCalcCandidates = (
+  attacker: Pokemon,
+  attackerSlot: number,
+  switchIns: (Pokemon | null)[],
+  p1Hazards: Hazards,
+  p2Hazards: Hazards,
+  activeEffects: string[],
+): CalcCandidate[] => {
+  const field = buildField(1, p1Hazards, p2Hazards, activeEffects, "singles");
+  const candidates: CalcCandidate[] = [];
+  switchIns.forEach((switchIn, switchInSlot) => {
+    if (!switchIn) return;
+    attacker.moveset.forEach((move, moveIndex) => {
+      if (!move || !move.name || move.name === "None" || move.category === "Status") return;
+      const payload = buildDamageCalcPayload(
+        attacker, 1, attackerSlot,
+        switchIn, 2, switchInSlot,
+        { ...move, isCrit: false, isZ: false },
+        field,
+        {}
+      );
+      candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });
+    });
+  });
+  return candidates;
+};
+
+// Resolves a KO result for every candidate, from the shared calc cache where possible
+// and one batch request for the rest. Failed calcs are simply absent from the result.
+export const fetchSwitchInKOChances = async (candidates: CalcCandidate[]): Promise<Record<string, KOChance>> => {
+  const koChances: Record<string, KOChance> = {};
+  const cacheMisses: CalcCandidate[] = [];
+  for (const candidate of candidates) {
+    const cached = getCachedDamageCalc(candidate.cacheKey);
+    if (cached?.koChance) {
+      koChances[candidate.resultKey] = cached.koChance;
+    } else {
+      cacheMisses.push(candidate);
+    }
+  }
+  if (cacheMisses.length === 0) return koChances;
+
+  try {
+    const results = await fetchCalculateDamageBatch(
+      cacheMisses.map(miss => ({ key: miss.resultKey, payload: miss.payload }))
+    );
+    const resultByKey = new Map(results.map(result => [result.key, result]));
+    for (const miss of cacheMisses) {
+      const calculation = resultByKey.get(miss.resultKey)?.calculation;
+      if (!calculation) continue;
+      setCachedDamageCalc(miss.cacheKey, calculation);
+      if (calculation.koChance) koChances[miss.resultKey] = calculation.koChance;
+    }
+  } catch {
+    // Non-fatal — scores waiting on these calcs stay blank until the next recalculation.
+  }
+  return koChances;
 };

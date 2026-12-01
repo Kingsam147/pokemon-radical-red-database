@@ -123,7 +123,9 @@ export function resolveEnemyTeam(
       p.forms as unknown as PokemonForms,
       p.gender,
       p.femaleSprite,
-      resolvedStatBoosts
+      resolvedStatBoosts,
+      undefined,
+      p.canEvolve ?? false
     );
   }
   return resolvedTeam;
@@ -189,7 +191,8 @@ export async function loadMyTeams(
         resolvedType1, resolvedType2, p.level, resolvedNature, resolvedItem,
         resolvedAbility, resolvedAbilities, p.baseStats, p.EVs, p.IVs,
         p.finalStats.HP, p.finalStats, resolvedMoves, resolvedAllMoves,
-        resolvedForm, p.forms as unknown as PokemonForms, p.gender, p.femaleSprite, resolvedStatBoosts
+        resolvedForm, p.forms as unknown as PokemonForms, p.gender, p.femaleSprite, resolvedStatBoosts,
+        undefined, p.canEvolve ?? false
       );
     });
   }

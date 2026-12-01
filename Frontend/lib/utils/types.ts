@@ -47,6 +47,7 @@ export interface Pokemon {
   femaleSprite: boolean
   status: PokemonStatus
   switchInScore: number
+  canEvolve?: boolean
   weaknesses?: string[] // Types with 2x damage
   doubleWeaknesses?: string[] // Types with 4x damage
   resistances?: string[] // Types with 0.5x damage
@@ -79,7 +80,8 @@ export function createPokemon(
   gender: Gender,
   femaleSprite: boolean, 
   statBoosts: Partial<PokemonStats>,
-  status: PokemonStatus = { name: "Healthy", description: []}
+  status: PokemonStatus = { name: "Healthy", description: []},
+  canEvolve: boolean = false
 
 ): Pokemon {
 
@@ -109,7 +111,8 @@ export function createPokemon(
     types: type2.name !== "None" ? [type1, type2] : [type1],
     forms,
     status,
-    switchInScore: 0
+    switchInScore: 0,
+    canEvolve
   }
   
 }
@@ -207,10 +210,17 @@ export interface PokemonMove {
   [key: string]: unknown
 }
 
+export interface KOChance {
+  n: number
+  guaranteed: boolean
+  text: string
+}
+
 export interface DamageResult {
   range: [string, string]
   damage: number[]
   description: string
+  koChance?: KOChance
 }
 
 export interface PokemonMoves {
@@ -229,6 +239,7 @@ export interface PokemonForm {
   baseStats: PokemonStats 
   finalStats: PokemonStats
   allMoves: PokemonMove[]
+  canEvolve?: boolean
 }
 
 export interface PokemonForms {
@@ -273,6 +284,7 @@ export interface RawPokemon {
   gender: Gender
   femaleSprite: boolean
   statBoosts?: Partial<PokemonStats> | null
+  canEvolve?: boolean
 }
 
 export interface RawTeam {
