@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vitest"
 import type { KOChance, Pokemon, PokemonMove } from "@/lib/utils/types"
 import type { EffectiveStats } from "@/lib/battle/effectiveStats"
-import { combineSwitchInScore, scoreSinglesSwitchIn, scoreDoublesSwitchIn, switchInMoveHits, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
+import { combineSwitchInScore, defaultMoveHits, scoreSinglesSwitchIn, scoreDoublesSwitchIn, switchInMoveHits, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
 
 const stats = (overrides: Partial<EffectiveStats> = {}): EffectiveStats => ({ Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100, ...overrides })
 
@@ -42,6 +42,25 @@ describe("switchInMoveHits", () => {
     ["Thunderbolt", undefined],
   ] as const)("%s keeps the calculator's own hit count", (name, multihit) => {
     expect(switchInMoveHits(withMultihit(name, multihit), plain)).toBeUndefined()
+  })
+})
+
+describe("defaultMoveHits", () => {
+  const bulletSeed: PokemonMove = { name: "Bullet Seed", type: "Grass", category: "Physical", multihit: [2, 5] }
+  const holder = (ability: string, item: string): Pokemon =>
+    ({ name: "Testmon", ability: { name: ability }, item: { name: item }, moveset: [] } as unknown as Pokemon)
+
+  test("the hits dropdown starts on the calculator's usual 3 for a 2-5 move", () => {
+    expect(defaultMoveHits(bulletSeed, holder("Overgrow", "None"))).toBe(3)
+  })
+
+  test("Skill Link starts the dropdown on the maximum and Loaded Dice on 4", () => {
+    expect(defaultMoveHits(bulletSeed, holder("Skill Link", "None"))).toBe(5)
+    expect(defaultMoveHits(bulletSeed, holder("Overgrow", "Loaded Dice"))).toBe(4)
+  })
+
+  test("a fixed-count move has no dropdown default", () => {
+    expect(defaultMoveHits({ name: "Double Kick", multihit: 2 }, holder("Overgrow", "None"))).toBeUndefined()
   })
 })
 

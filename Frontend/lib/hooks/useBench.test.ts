@@ -1,5 +1,5 @@
 import { describe, test, expect } from "vitest"
-import { isPokemonInBench, resolveSelectedMove } from "@/lib/hooks/useBench"
+import { applyMoveChanges, isPokemonInBench, resolveSelectedMove } from "@/lib/hooks/useBench"
 import type { Pokemon, PokemonMoves } from "@/lib/utils/types"
 
 const stub = (overrides: Partial<Pokemon>) => ({ ID: "25", name: "Pikachu", ...overrides }) as unknown as Pokemon
@@ -70,5 +70,32 @@ describe("resolveSelectedMove", () => {
 
   test("an unknown move name resolves to nothing so the current move is kept", () => {
     expect(resolveSelectedMove(pikachu, "Not A Move", movesOptions)).toBeUndefined()
+  })
+})
+
+describe("applyMoveChanges", () => {
+  const movesOptions: PokemonMoves = {
+    bulletseed: { name: "Bullet Seed", type: "Grass", category: "Physical", basePower: 25, multihit: [2, 5] },
+    thunderbolt: { name: "Thunderbolt", type: "Electric", category: "Special", basePower: 90 },
+  }
+  const holder = stub({ allMoves: [], moveset: [{ ...movesOptions.bulletseed }, { ...movesOptions.thunderbolt }] })
+
+  test("a typed base power, type, and hit count stack on the same move and are flagged as edited", () => {
+    let moveset = applyMoveChanges(holder, 0, { basePower: 40 }, movesOptions)
+    moveset = applyMoveChanges({ ...holder, moveset }, 0, { type: "Fire" }, movesOptions)
+    moveset = applyMoveChanges({ ...holder, moveset }, 0, { hits: 5 }, movesOptions)
+    expect(moveset[0]).toMatchObject({ name: "Bullet Seed", basePower: 40, basePowerEdited: true, type: "Fire", hits: 5 })
+  })
+
+  test("swapping to another move drops every temporary override", () => {
+    const edited = applyMoveChanges(holder, 0, { basePower: 40, type: "Fire", hits: 5 }, movesOptions)
+    const swapped = applyMoveChanges({ ...holder, moveset: edited }, 0, { name: "Thunderbolt" }, movesOptions)
+    expect(swapped[0]).toEqual(movesOptions.thunderbolt)
+  })
+
+  test("only the targeted move slot changes", () => {
+    const moveset = applyMoveChanges(holder, 1, { basePower: 120 }, movesOptions)
+    expect(moveset[0]).toBe(holder.moveset[0])
+    expect(moveset[1].basePower).toBe(120)
   })
 })
