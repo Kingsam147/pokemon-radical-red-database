@@ -11,7 +11,7 @@ type Options = {
   movesOptions: PokemonMoves
 }
 
-const moveKey = (moveName: string) => moveName.toLowerCase().replaceAll(/[^a-z0-9]/g, "")
+export const moveKey = (moveName: string) => moveName.toLowerCase().replaceAll(/[^a-z0-9]/g, "")
 
 // The Pokemon's own learnset is checked first so a picked move keeps its
 // fromPreEvolution flag; any other move (Restricted Mode off, "None", or a Pokemon
@@ -19,6 +19,34 @@ const moveKey = (moveName: string) => moveName.toLowerCase().replaceAll(/[^a-z0-
 // only limits what the dropdown offers, so it is not re-checked here.
 export function resolveSelectedMove(pokemon: Pokemon, newMoveName: string, movesOptions: PokemonMoves): PokemonMove | undefined {
   return pokemon.allMoves.find((move) => move.name === newMoveName) ?? movesOptions[moveKey(newMoveName)]
+}
+
+export interface MoveChanges {
+  name?: string
+  type?: string
+  category?: string
+  basePower?: number
+  hits?: number
+}
+
+// Picking a different move rebuilds it from the move data, which drops any temporary
+// type, base power, or hit-count override. Overrides on the same move stack.
+export function applyMoveChanges(pokemon: Pokemon, moveIndex: number, changes: MoveChanges, movesOptions: PokemonMoves): PokemonMove[] {
+  return pokemon.moveset.map((move, index) => {
+    if (index !== moveIndex) return move
+    if (changes.name && changes.name !== move.name) {
+      return resolveSelectedMove(pokemon, changes.name, movesOptions) ?? move
+    }
+    const updated = { ...move }
+    if (changes.type) updated.type = changes.type
+    if (changes.category) updated.category = changes.category
+    if (changes.basePower !== undefined) {
+      updated.basePower = changes.basePower
+      updated.basePowerEdited = true
+    }
+    if (changes.hits !== undefined) updated.hits = changes.hits
+    return updated
+  })
 }
 
 // boxKey uniquely identifies which box slot a card came from -- pokemon.ID is only the
@@ -156,28 +184,12 @@ export function useBench({ statusOptions, natureOptions, itemOptions, movesOptio
     }))
   }
 
-  const updatePokemonMove = (
-    player: 1 | 2,
-    slotIndex: number,
-    moveIndex: number,
-    newMoveName?: string,
-    newType?: string,
-    newCategory?: string
-  ) => {
+  const updatePokemonMove = (player: 1 | 2, slotIndex: number, moveIndex: number, changes: MoveChanges) => {
     const setBench = player === 1 ? setPlayer1Bench : setPlayer2Bench
     setBench((prev) =>
       prev.map((p, i) => {
         if (i !== slotIndex || !p) return p
-        const updatedMoveset = p.moveset.map((m, idx) => {
-          if (idx !== moveIndex) return m
-          if (newMoveName && newMoveName !== m.name) {
-            return resolveSelectedMove(p, newMoveName, movesOptions) ?? m
-          }
-          if (newType) return { ...m, type: newType }
-          if (newCategory) return { ...m, category: newCategory }
-          return m
-        })
-        return { ...p, moveset: updatedMoveset }
+        return { ...p, moveset: applyMoveChanges(p, moveIndex, changes, movesOptions) }
       })
     )
   }

@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest"
-import { cleanup, render, screen } from "@testing-library/react"
+import type { ComponentProps } from "react"
+import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { GUEST_STARTER_PIKACHU_FIXTURE } from "@/lib/data/guestStarterPikachuFixture"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
-import type { Pokemon } from "@/lib/utils/types"
+import type { Pokemon, PokemonMove } from "@/lib/utils/types"
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => ({ isAuthenticated: false }) }))
 vi.mock("@/lib/api/runCalcs", () => ({ runCalc: vi.fn(), runAllCalcs: vi.fn(), resolveDefenderSlot: () => 0 }))
@@ -22,6 +23,7 @@ const renderEditor = (
   switchInScore?: number | null,
   pokemon: Pokemon = GUEST_STARTER_PIKACHU_FIXTURE,
   activeEffects: string[] = [],
+  extraProps: Partial<ComponentProps<typeof PokemonEditor>> = {},
 ) => {
   const noop = () => {}
   return render(
@@ -55,6 +57,7 @@ const renderEditor = (
       updatePokemonGender={noop}
       updatePokemonStat={noop}
       updatePokemonLevel={noop}
+      {...extraProps}
     />,
   )
 }
@@ -132,5 +135,58 @@ describe("PokemonEditor item and ability boosts on the Final stats", () => {
     cleanup()
     renderEditor(1, null, chlorophyll, ["Sun"])
     expect(screen.getByTitle("Boosted by Chlorophyll (×2)").textContent).toBe(String(final.Spe * 2))
+  })
+})
+
+describe("PokemonEditor move row overrides", () => {
+  const bulletSeed: PokemonMove = { name: "Bullet Seed", type: "Grass", category: "Physical", basePower: 25, multihit: [2, 5] }
+  const thunderbolt: PokemonMove = { name: "Thunderbolt", type: "Electric", category: "Special", basePower: 90 }
+  const allMoveOptions = { bulletseed: bulletSeed, thunderbolt }
+  const withMoves = (moveset: PokemonMove[]): Pokemon => ({ ...GUEST_STARTER_PIKACHU_FIXTURE, moveset })
+
+  const renderWithMoves = (moveset: PokemonMove[], updatePokemonMove = vi.fn()) => {
+    renderEditor(1, undefined, withMoves(moveset), [], { allMoveOptions, updatePokemonMove })
+    return updatePokemonMove
+  }
+
+  test("only a random-hit-count move gets a hits dropdown, starting on the calculator's 3", () => {
+    renderWithMoves([{ ...bulletSeed }, { ...thunderbolt }])
+    expect(screen.getByLabelText("Move 1 Hits").textContent).toContain("3")
+    expect(screen.queryByLabelText("Move 2 Hits")).toBeNull()
+  })
+
+  test("a typed base power is committed on Enter", () => {
+    const updatePokemonMove = renderWithMoves([{ ...thunderbolt }])
+    const input = screen.getByLabelText("Move 1 Base Power")
+    input.focus()
+    fireEvent.change(input, { target: { value: "120" } })
+    fireEvent.keyDown(input, { key: "Enter" })
+    expect(updatePokemonMove).toHaveBeenCalledTimes(1)
+    expect(updatePokemonMove).toHaveBeenCalledWith(1, 0, 0, { basePower: 120 })
+  })
+
+  test.each(["", "abc", "1000", "-5", "12.5"])("an invalid power (%j) snaps back without touching the calc", (typed) => {
+    const updatePokemonMove = renderWithMoves([{ ...thunderbolt }])
+    const input = screen.getByLabelText("Move 1 Base Power") as HTMLInputElement
+    fireEvent.change(input, { target: { value: typed } })
+    fireEvent.blur(input)
+    expect(input.value).toBe("90")
+    expect(updatePokemonMove).not.toHaveBeenCalled()
+  })
+
+  test("an edited power and type are marked and name what they replaced", () => {
+    renderWithMoves([{ ...thunderbolt, basePower: 120, basePowerEdited: true, type: "Water" }])
+    const input = screen.getByLabelText("Move 1 Base Power")
+    expect(input.className).toContain("pokemon-editor-move-override")
+    expect(input.getAttribute("title")).toBe("Changed from 90")
+    const typeButton = screen.getByLabelText("Move 1 Type")
+    expect(typeButton.className).toContain("pokemon-editor-move-type-trigger-edited")
+    expect(typeButton.getAttribute("title")).toContain("Changed from Electric")
+  })
+
+  test("an untouched move shows no override markers", () => {
+    renderWithMoves([{ ...thunderbolt }])
+    expect(screen.getByLabelText("Move 1 Base Power").className).not.toContain("pokemon-editor-move-override")
+    expect(screen.getByLabelText("Move 1 Type").className).not.toContain("pokemon-editor-move-type-trigger-edited")
   })
 })

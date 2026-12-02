@@ -212,6 +212,8 @@ export interface PokemonMove {
   accuracy?: number | null,
   secondary?: unknown,
   fromPreEvolution?: boolean,
+  hits?: number,
+  basePowerEdited?: boolean,
   [key: string]: unknown
 }
 

@@ -10,6 +10,7 @@ import { Pokemon, Natures, Items, PokemonStatuses, PokemonStats, Gender, Trainer
 import { getStatusStyle } from "@/lib/utils/formatters.ts"
 import { ITEM_SPRITE, FEMALE_POKEMON_SPRITES, IS_MEGA_ITEM, MEGA_SYMBOL } from "@/lib/utils/sprites"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
+import type { MoveChanges } from "@/lib/hooks/useBench"
 import { SwitchInScores, highestSwitchInScore } from "@/lib/hooks/useSwitchInScores"
 import "./teamBench.css"
 
@@ -61,7 +62,7 @@ type TeamBenchProps = {
   updatePokemonItem: (player: 1 | 2, slotIndex: number, itemName: string) => void;
   updatePokemonAbility: (player: 1 | 2, slotIndex: number, abilityName: string) => void;
   updateAbilityToggle: (player: 1 | 2, slotIndex: number, toggledOn: boolean) => void;
-  updatePokemonMove: (player: 1 | 2, slotIndex: number, moveIndex: number, newMoveName?: string, newType?: string, newCategory?: string) => void;
+  updatePokemonMove: (player: 1 | 2, slotIndex: number, moveIndex: number, changes: MoveChanges) => void;
   updatePokemonGender: (player: 1 | 2, slotIndex: number, gender: Gender) => void;
   updatePokemonStat: (player: 1 | 2, slotIndex: number, statCategory: "baseStats" | "IVs" | "EVs" | "statBoosts", statName: keyof PokemonStats, value: string) => void;
   updatePokemonLevel: (player: 1 | 2, slotIndex: number, level: string) => void;

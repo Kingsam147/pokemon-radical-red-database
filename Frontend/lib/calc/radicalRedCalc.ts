@@ -257,6 +257,18 @@ const buildSide = (side: CalcSide | undefined, includeHelpingHand: boolean, incl
     } : {}),
   })
 
+// Every move @smogon/calc's calculateBasePowerSMSSSV gives its own power formula.
+const BASE_POWER_FORMULA_MOVES = new Set([
+  "Payback", "Bolt Beak", "Fishious Rend", "Pursuit", "Electro Ball", "Gyro Ball", "Punishment",
+  "Low Kick", "Grass Knot", "Hex", "Infernal Parade", "Barb Barrage", "Heavy Slam", "Heat Crash",
+  "Stored Power", "Power Trip", "Acrobatics", "Assurance", "Wake-Up Slap", "Smelling Salts",
+  "Weather Ball", "Terrain Pulse", "Rising Voltage", "Psyblade", "Fling", "Dragon Energy",
+  "Eruption", "Water Spout", "Flail", "Reversal", "Natural Gift", "Nature Power", "Water Shuriken",
+  "Triple Axel", "Triple Kick", "Crush Grip", "Wring Out", "Hard Press", "Tera Blast",
+])
+
+const TYPED_POWER_PLACEHOLDER = "Typed Power Move"
+
 const normalizeNature = (nature: string | undefined) =>
   nature?.toLowerCase().replace(/\s/g, "") as PokemonOptions["nature"]
 
@@ -328,9 +340,13 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
     originalCurHP: defender.currentHP,
   })
 
+  // A typed base power on a move whose power @smogon/calc works out itself (Eruption,
+  // Low Kick, ...) would be ignored, so the library's copy is renamed to a placeholder
+  // that falls through to the plain move.bp branch. The real name goes back into the text.
+  const forcesTypedPower = Boolean(move.basePowerEdited) && BASE_POWER_FORMULA_MOVES.has(move.name)
   const smogonMove = new Move(gen, move.name, {
     isCrit: Boolean(move.isCrit),
-    overrides: move as MoveOptions["overrides"],
+    overrides: (forcesTypedPower ? { ...move, name: TYPED_POWER_PLACEHOLDER } : move) as MoveOptions["overrides"],
     ...(input.moveHits ? { hits: input.moveHits } : {}),
   })
 
@@ -375,7 +391,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
 
   let description: string
   try {
-    description = result.desc()
+    description = result.desc().replaceAll(TYPED_POWER_PLACEHOLDER, move.name)
   } catch {
     description = move.name
   }
