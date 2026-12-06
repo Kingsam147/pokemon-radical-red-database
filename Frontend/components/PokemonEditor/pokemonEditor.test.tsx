@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest"
 import type { ComponentProps } from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { GUEST_STARTER_PIKACHU_FIXTURE } from "@/lib/data/guestStarterPikachuFixture"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
 import type { Pokemon, PokemonMove } from "@/lib/utils/types"
@@ -155,6 +155,13 @@ describe("PokemonEditor move row overrides", () => {
     expect(screen.queryByLabelText("Move 2 Hits")).toBeNull()
   })
 
+  test("the hits dropdown sits to the left of the move name so the other columns stay aligned", () => {
+    renderWithMoves([{ ...bulletSeed }])
+    const hits = screen.getByLabelText("Move 1 Hits")
+    const name = screen.getByTitle("Move 1 Name")
+    expect(hits.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   test("a typed base power is committed on Enter", () => {
     const updatePokemonMove = renderWithMoves([{ ...thunderbolt }])
     const input = screen.getByLabelText("Move 1 Base Power")
@@ -188,5 +195,30 @@ describe("PokemonEditor move row overrides", () => {
     renderWithMoves([{ ...thunderbolt }])
     expect(screen.getByLabelText("Move 1 Base Power").className).not.toContain("pokemon-editor-move-override")
     expect(screen.getByLabelText("Move 1 Type").className).not.toContain("pokemon-editor-move-type-trigger-edited")
+  })
+})
+
+describe("PokemonEditor watch-out reminder", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const reminders = [
+    "Explosion move", "Set-up move", "Speed control move", "They only have bad moves",
+    "Hazard move", "Knock Off", "Absorbing ability",
+  ]
+
+  test("only an enemy active card shows the reminder", () => {
+    renderEditor(2, 17)
+    expect(screen.getByText("Things to Watch out for")).toBeTruthy()
+    cleanup()
+    renderEditor(1, 17)
+    expect(screen.queryByText("Things to Watch out for")).toBeNull()
+  })
+
+  test("the reminder list stays hidden until the pill is focused, then lists every reminder", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    renderEditor(2, 17)
+    expect(screen.queryByText("Knock Off")).toBeNull()
+    act(() => screen.getByRole("button", { name: "Things to Watch out for" }).focus())
+    for (const reminder of reminders) expect(screen.getAllByText(reminder).length).toBeGreaterThan(0)
   })
 })
