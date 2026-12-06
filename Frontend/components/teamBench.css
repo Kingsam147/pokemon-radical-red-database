@@ -10,7 +10,7 @@
   @apply flex flex-col gap-1;
 }
 .team-bench-watch-out {
-  @apply w-fit ml-2 text-lg font-bold text-destructive cursor-help rounded transition-opacity duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-destructive;
+  @apply w-fit self-center text-lg font-bold text-destructive cursor-help rounded transition-opacity duration-200 hover:opacity-80 focus-visible:outline-2 focus-visible:outline-destructive;
 }
 .team-bench-watch-out-tooltip {
   @apply text-sm text-left;
