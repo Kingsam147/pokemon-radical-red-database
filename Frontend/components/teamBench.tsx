@@ -4,6 +4,7 @@ import React from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { X, Save, Trash2, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Pokemon, Natures, Items, PokemonStatuses, PokemonStats, Gender, TrainerInfo, PokemonMoves } from "@/lib/utils/types.ts"
@@ -76,7 +77,17 @@ type TeamBenchProps = {
   switchInScores?: SwitchInScores;
 }
 
-const formatSwitchInScore = (score: number | null | undefined) => (score === null || score === undefined ? "–" : String(score));
+const WATCH_OUT_FOR = [
+  "Explosion move",
+  "Set-up move",
+  "Speed control move",
+  "They only have bad moves",
+  "Hazard move",
+  "Knock Off",
+  "Absorbing ability",
+];
+
+const formatSwitchInScore =(score: number | null | undefined) => (score === null || score === undefined ? "–" : String(score));
 
 export default function TeamBench({
   player,
@@ -129,7 +140,7 @@ export default function TeamBench({
     return "team-bench-slot team-bench-slot-p2";
   };
 
-  return (
+  const card = (
     <Card className={isP1 ? "" : "team-bench-card-p2"}>
       <CardHeader className="px-2">
         <CardTitle className={isP1 ? "team-bench-title-p1" : "team-bench-title-p2"}>
@@ -336,5 +347,25 @@ export default function TeamBench({
         </div>
       </CardContent>
     </Card>
+  );
+
+  if (isP1) return card;
+
+  return (
+    <div className="team-bench-p2-column">
+      <TooltipProvider>
+        <Tooltip delayDuration={100}>
+          <TooltipTrigger asChild>
+            <p className="team-bench-watch-out" tabIndex={0}>Things to Watch out for</p>
+          </TooltipTrigger>
+          <TooltipContent side="right" className="team-bench-watch-out-tooltip">
+            <ul className="team-bench-watch-out-list">
+              {WATCH_OUT_FOR.map((item) => <li key={item}>{item}</li>)}
+            </ul>
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+      {card}
+    </div>
   );
 }
