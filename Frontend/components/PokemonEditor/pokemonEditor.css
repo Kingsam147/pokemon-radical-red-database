@@ -473,3 +473,31 @@
 .pokemon-editor-z-button-inactive {
   @apply bg-muted text-muted-foreground border-slate-300 hover:bg-purple-100;
 }
+
+/* Watch-out reminder under the enemy switch-in score */
+.watch-out-pill {
+  @apply mx-auto mt-1 flex w-fit items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-semibold tracking-wide text-destructive cursor-pointer transition-colors duration-200 hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive;
+  font-family: var(--font-reminder), var(--font-sans);
+}
+.watch-out-pill-icon {
+  @apply size-4 shrink-0;
+}
+.watch-out-card {
+  @apply min-w-56 rounded-xl border border-border shadow-lg;
+  font-family: var(--font-reminder), var(--font-sans);
+}
+.watch-out-card svg.rotate-45 {
+  @apply bg-popover fill-popover;
+}
+.watch-out-card-heading {
+  @apply mb-2 border-b border-border pb-2 text-xs font-bold uppercase tracking-widest text-destructive;
+}
+.watch-out-list {
+  @apply flex flex-col gap-3;
+}
+.watch-out-item {
+  @apply flex items-center gap-3 leading-snug;
+}
+.watch-out-item-icon {
+  @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive [&>svg]:size-4;
+}

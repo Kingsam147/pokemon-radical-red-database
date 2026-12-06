@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, test, vi } from "vitest"
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import type { Pokemon } from "@/lib/utils/types"
 import type { SwitchInScores } from "@/lib/hooks/useSwitchInScores"
 import TeamBench from "@/components/teamBench"
@@ -142,30 +142,5 @@ describe("TeamBench switch-in badges", () => {
       switchInScores: [[10, 10], [10, 10]],
     })
     expect(badgeTextsPerBenchMon(view.container)).toEqual([])
-  })
-})
-
-describe("TeamBench watch-out reminder", () => {
-  afterEach(() => vi.unstubAllGlobals())
-
-  const reminders = [
-    "Explosion move", "Set-up move", "Speed control move", "They only have bad moves",
-    "Hazard move", "Knock Off", "Absorbing ability",
-  ]
-
-  test("only the enemy side shows the reminder heading", () => {
-    renderBench({ player: 2, battleMode: "singles", bench: [] })
-    expect(screen.getByText("Things to Watch out for")).toBeTruthy()
-    cleanup()
-    renderBench({ player: 1, battleMode: "singles", bench: [] })
-    expect(screen.queryByText("Things to Watch out for")).toBeNull()
-  })
-
-  test("the reminder list stays hidden until the heading is focused, then lists every reminder", () => {
-    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
-    renderBench({ player: 2, battleMode: "singles", bench: [] })
-    expect(screen.queryByText("Knock Off")).toBeNull()
-    act(() => screen.getByText("Things to Watch out for").focus())
-    for (const reminder of reminders) expect(screen.getAllByText(reminder).length).toBeGreaterThan(0)
   })
 })

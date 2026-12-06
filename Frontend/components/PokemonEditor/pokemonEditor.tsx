@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button"
 import { runCalc, runAllCalcs, resolveDefenderSlot } from "@/lib/api/runCalcs"
 import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
+import WatchOutReminder from "@/components/PokemonEditor/watchOutReminder";
 import {
     PokemonStats,
     PokemonMove,
@@ -384,7 +385,10 @@ export default function PokemonEditor({
             className={`pokemon-editor-card ${isDoubles ? "pokemon-editor-card-doubles" : "pokemon-editor-card-singles"}`}
         >
             {player === 2 ?
-                <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
+                <>
+                    <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
+                    <WatchOutReminder />
+                </>
                 : <p></p>
             }
             <div className={isDoubles ? "pokemon-editor-scroll-wrapper-doubles" : ""}>
