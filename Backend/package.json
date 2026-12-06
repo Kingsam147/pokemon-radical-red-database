@@ -27,7 +27,7 @@
     "express-rate-limit": "^8.5.2",
     "ioredis": "^5.11.1",
     "mongodb": "^7.1.1",
-    "mongoose": "^9.6.1",
+    "mongoose": "^9.13.2",
     "rate-limit-redis": "^5.0.0",
     "start": "^5.1.0",
     "uuid": "^14.0.0"
