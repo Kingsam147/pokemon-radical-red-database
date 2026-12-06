@@ -830,6 +830,19 @@ export default function PokemonEditor({
                                             : [];
                                         return (
                                             <div key={moveIdx} className="pokemon-editor-move-editor-row">
+                                                {hitRange && selectedHits !== undefined && (
+                                                    <Select value={String(selectedHits)} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, { hits: Number(val) })}>
+                                                        <SelectTrigger className="pokemon-editor-move-hits-trigger" title={`Move ${moveIdx + 1} Hits`} aria-label={`Move ${moveIdx + 1} Hits`}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {hitOptions.map((hits) => (
+                                                                <SelectItem key={hits} value={String(hits)} className="pokemon-editor-move-category-option">{`×${hits}`}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                )}
+
                                                 <Select value={move.name} onValueChange={(val) => {
                                                     updatePokemonMove(player, slotIndex, moveIdx, { name: val });
                                                     const updatedMoveIds = pokemon.moveset.map((m, i) => i === moveIdx ? (val || '') : (m?.name || ''));
@@ -851,19 +864,6 @@ export default function PokemonEditor({
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
-
-                                                {hitRange && selectedHits !== undefined && (
-                                                    <Select value={String(selectedHits)} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, { hits: Number(val) })}>
-                                                        <SelectTrigger className="pokemon-editor-move-hits-trigger" title={`Move ${moveIdx + 1} Hits`} aria-label={`Move ${moveIdx + 1} Hits`}>
-                                                            <SelectValue />
-                                                        </SelectTrigger>
-                                                        <SelectContent>
-                                                            {hitOptions.map((hits) => (
-                                                                <SelectItem key={hits} value={String(hits)} className="pokemon-editor-move-category-option">{`×${hits}`}</SelectItem>
-                                                            ))}
-                                                        </SelectContent>
-                                                    </Select>
-                                                )}
 
                                                 <div className="pokemon-editor-move-base-power-cell">
                                                     {isRealMove ? (

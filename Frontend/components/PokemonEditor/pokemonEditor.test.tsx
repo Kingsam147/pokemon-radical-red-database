@@ -155,6 +155,13 @@ describe("PokemonEditor move row overrides", () => {
     expect(screen.queryByLabelText("Move 2 Hits")).toBeNull()
   })
 
+  test("the hits dropdown sits to the left of the move name so the other columns stay aligned", () => {
+    renderWithMoves([{ ...bulletSeed }])
+    const hits = screen.getByLabelText("Move 1 Hits")
+    const name = screen.getByTitle("Move 1 Name")
+    expect(hits.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   test("a typed base power is committed on Enter", () => {
     const updatePokemonMove = renderWithMoves([{ ...thunderbolt }])
     const input = screen.getByLabelText("Move 1 Base Power")

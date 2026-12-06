@@ -347,7 +347,7 @@
 
 /* ── Dropdown section ───────────────────────────────────── */
 .pokemon-editor-dropdowns-row {
-  @apply flex flex-wrap gap-x-2 gap-y-2 items-start border-t pt-2;
+  @apply flex flex-nowrap gap-x-2 gap-y-2 items-start border-t pt-2;
 }
 .pokemon-editor-dropdowns-left {
   @apply flex-shrink-0 space-y-1 w-42;
@@ -400,7 +400,7 @@
 
 /* ── Move editor rows ───────────────────────────────────── */
 .pokemon-editor-move-editor-rows {
-  @apply flex-1 space-y-1 self-center flex flex-col items-center mx-auto;
+  @apply flex-1 space-y-1 self-center flex flex-col items-end mx-auto;
 }
 .pokemon-editor-move-editor-row {
   @apply flex items-center gap-1;
