@@ -24,7 +24,7 @@ export default function WatchOutReminder() {
           </button>
         </TooltipTrigger>
         <TooltipContent side="right" sideOffset={8} className="watch-out-card bg-popover text-popover-foreground px-4 py-3 text-sm text-pretty">
-          <p className="watch-out-card-heading">Watch out for</p>
+          <p className="watch-out-card-heading">AI will exhibit strange behavior if they have...</p>
           <ul className="watch-out-list">
             {WATCH_OUT_FOR.map((item) => (
               <li key={item.label} className="watch-out-item">

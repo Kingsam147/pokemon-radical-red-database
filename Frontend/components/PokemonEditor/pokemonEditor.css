@@ -490,7 +490,7 @@
   @apply bg-popover fill-popover;
 }
 .watch-out-card-heading {
-  @apply mb-2 border-b border-border pb-2 text-xs font-bold uppercase tracking-widest text-destructive;
+  @apply mb-2 max-w-56 border-b border-border pb-2 text-sm font-semibold leading-snug text-destructive;
 }
 .watch-out-list {
   @apply flex flex-col gap-3;
