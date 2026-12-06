@@ -576,6 +576,31 @@ describe("multi-hit hit count", () => {
   })
 })
 
+describe("typed base power", () => {
+  const maxDamageWith = (move: Record<string, unknown>, attackerHP = basePayload.attacker.currentHP) =>
+    Math.max(...calculateDamage({ ...basePayload, attacker: { ...basePayload.attacker, currentHP: attackerHP }, move: { ...basePayload.move, ...move } }, {}).damage)
+
+  test("a typed power replaces the move's own power in the damage", () => {
+    expect(maxDamageWith({ basePower: 150, basePowerEdited: true })).toBeGreaterThan(maxDamageWith({}))
+  })
+
+  const eruption = { name: "Eruption", type: "Fire", category: "Special", flags: {}, basePower: 150 }
+
+  test("Eruption's own formula cuts its power at low HP when the power was not typed", () => {
+    expect(maxDamageWith(eruption, 10)).toBeLessThan(maxDamageWith(eruption))
+  })
+
+  test("a typed power on Eruption wins over its HP formula", () => {
+    expect(maxDamageWith({ ...eruption, basePowerEdited: true }, 10)).toBe(maxDamageWith(eruption))
+  })
+
+  test("the result text still names the real move, not the stand-in used to force the power", () => {
+    const result = calculateDamage({ ...basePayload, attacker: { ...basePayload.attacker, currentHP: 10 }, move: { ...basePayload.move, ...eruption, basePowerEdited: true } }, {})
+    expect(result.description).toContain("Eruption")
+    expect(result.description).not.toContain("Typed Power Move")
+  })
+})
+
 describe('koChance (floor(maxRoll * 0.96) single-roll KO)', () => {
   test.each([
     [52, 1, 'guaranteed OHKO'],

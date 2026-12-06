@@ -15,18 +15,38 @@ export const attackerMoves = (attacker: Pokemon): PokemonMove[] => attacker.move
 
 const LOADED_DICE_MINIMUM_HITS = 4
 
-// Switch-in scoring assumes a move with a random hit count (Bullet Seed's 2-5) lands
-// its fewest hits. Skill Link always hits the maximum and Loaded Dice never hits fewer
-// than 4. Fixed-count moves, and Triple Axel / Population Bomb style moves (a single
-// number with per-hit accuracy), return undefined to keep the calculator's own count.
-export const switchInMoveHits = (move: PokemonMove, attacker: Pokemon): number | undefined => {
+export interface HitRange {
+  minimum: number
+  maximum: number
+}
+
+// Only moves with a random hit count (Bullet Seed's 2-5) have a range. Fixed-count
+// moves, and Triple Axel / Population Bomb style moves (a single number with per-hit
+// accuracy), return undefined so the calculator keeps its own count.
+export const moveHitRange = (move: PokemonMove): HitRange | undefined => {
   const multihit = move.multihit
   if (!Array.isArray(multihit) || multihit.length !== 2) return undefined
-  const minimum = Number(multihit[0])
-  const maximum = Number(multihit[1])
-  if (attacker.ability?.name === "Skill Link") return maximum
-  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, maximum)
-  return minimum
+  return { minimum: Number(multihit[0]), maximum: Number(multihit[1]) }
+}
+
+// The hit count the editor shows before the user picks one: the calculator's usual
+// one-above-minimum, the maximum with Skill Link, and 4 with Loaded Dice.
+export const defaultMoveHits = (move: PokemonMove, attacker: Pokemon): number | undefined => {
+  const range = moveHitRange(move)
+  if (!range) return undefined
+  if (attacker.ability?.name === "Skill Link") return range.maximum
+  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
+  return Math.min(range.minimum + 1, range.maximum)
+}
+
+// Switch-in scoring assumes a random-hit-count move lands its fewest hits. Skill Link
+// always hits the maximum and Loaded Dice never hits fewer than 4.
+export const switchInMoveHits = (move: PokemonMove, attacker: Pokemon): number | undefined => {
+  const range = moveHitRange(move)
+  if (!range) return undefined
+  if (attacker.ability?.name === "Skill Link") return range.maximum
+  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
+  return range.minimum
 }
 
 // The switch-in walls the attacker when its defenses meet or beat every offensive stat

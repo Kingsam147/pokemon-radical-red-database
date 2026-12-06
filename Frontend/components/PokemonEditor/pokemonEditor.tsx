@@ -28,6 +28,8 @@ import { useAuth0 } from "@auth0/auth0-react";
 import { activateSession, patchSession, saveSession } from "@/lib/api/session";
 import { buildMoveSelectorOptions } from "./moveSelectorOptions";
 import { EffectiveStats, StatModifier, getEffectiveStats, getStatModifiers, readFieldConditions } from "@/lib/battle/effectiveStats";
+import { defaultMoveHits, moveHitRange } from "@/lib/battle/switchInScore";
+import { MoveChanges, moveKey as moveOptionKey } from "@/lib/hooks/useBench";
 import "./pokemonEditor.css"
 
 // Background session saves are batched more loosely; they never block the UI.
@@ -68,7 +70,7 @@ type Props = {
     updatePokemonItem: (player: 1 | 2, slotIndex: number, itemName: string) => void
     updatePokemonAbility: (player: 1 | 2, slotIndex: number, abilityName: string) => void
     updateAbilityToggle: (player: 1 | 2, slotIndex: number, toggledOn: boolean) => void
-    updatePokemonMove: (player: 1 | 2, slotIndex: number, moveIndex: number, newMoveName: string | undefined, newType: string | undefined, newCategory: string | undefined) => void
+    updatePokemonMove: (player: 1 | 2, slotIndex: number, moveIndex: number, changes: MoveChanges) => void
     updatePokemonGender: (player: 1 | 2, slotIndex: number, gender: Gender) => void
     updatePokemonStat: (player: 1 | 2, slotIndex: number, statCategory: "baseStats" | "IVs" | "EVs" | "statBoosts", statName: keyof PokemonStats, value: string) => void
     updatePokemonLevel: (player: 1 | 2, slotIndex: number, level: string) => void
@@ -101,6 +103,48 @@ const finalStatDisplay = (
         className: statusDisplay ? statusDisplay.className : boostClass,
         title: descriptions.length > 0 ? descriptions.join(" · ") : undefined,
     }
+}
+
+const VALID_BASE_POWER = /^\d{1,3}$/
+
+// The parent keys this by move name and base power, so a committed value or a move
+// swap remounts it with a fresh draft. Commits on Enter or blur; anything that is not a
+// whole number from 0 to 999 snaps back to the last valid power.
+function MoveBasePowerInput({ basePower, edited, originalBasePower, moveNumber, onCommit }: {
+    basePower: number
+    edited: boolean
+    originalBasePower: number | undefined
+    moveNumber: number
+    onCommit: (basePower: number) => void
+}) {
+    const [draft, setDraft] = useState(String(basePower));
+
+    const commit = () => {
+        const trimmed = draft.trim();
+        if (!VALID_BASE_POWER.test(trimmed)) {
+            setDraft(String(basePower));
+            return;
+        }
+        const typed = Number(trimmed);
+        setDraft(String(typed));
+        if (typed !== basePower) onCommit(typed);
+    };
+
+    return (
+        <input
+            type="text"
+            inputMode="numeric"
+            aria-label={`Move ${moveNumber} Base Power`}
+            title={edited ? `Changed from ${originalBasePower ?? "the move's own power"}` : `Move ${moveNumber} Base Power`}
+            className={`pokemon-editor-move-base-power-input${edited ? " pokemon-editor-move-override" : ""}`}
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onBlur={commit}
+            onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur();
+            }}
+        />
+    );
 }
 
 
@@ -775,10 +819,19 @@ export default function PokemonEditor({
                                         const isZ = moveZPowered[moveKey]?.[moveIdx] ?? false;
                                         const allTypes = ["Normal", "Fire", "Water", "Electric", "Grass", "Ice", "Fighting",
                                             "Poison", "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"];
+                                        const isRealMove = !!move.name && move.name !== "None";
+                                        const originalMove = isRealMove ? allMoveOptions?.[moveOptionKey(move.name)] : undefined;
+                                        const moveType = move.type ?? "Normal";
+                                        const typeEdited = originalMove?.type !== undefined && moveType !== originalMove.type;
+                                        const hitRange = moveHitRange(move);
+                                        const selectedHits = hitRange ? (move.hits ?? defaultMoveHits(move, pokemon) ?? hitRange.minimum) : undefined;
+                                        const hitOptions = hitRange
+                                            ? Array.from({ length: hitRange.maximum - hitRange.minimum + 1 }, (_, offset) => hitRange.minimum + offset)
+                                            : [];
                                         return (
                                             <div key={moveIdx} className="pokemon-editor-move-editor-row">
                                                 <Select value={move.name} onValueChange={(val) => {
-                                                    updatePokemonMove(player, slotIndex, moveIdx, val, undefined, undefined);
+                                                    updatePokemonMove(player, slotIndex, moveIdx, { name: val });
                                                     const updatedMoveIds = pokemon.moveset.map((m, i) => i === moveIdx ? (val || '') : (m?.name || ''));
                                                     immediatePatch({ move_ids: updatedMoveIds });
                                                 }}>
@@ -799,15 +852,41 @@ export default function PokemonEditor({
                                                     </SelectContent>
                                                 </Select>
 
+                                                {hitRange && selectedHits !== undefined && (
+                                                    <Select value={String(selectedHits)} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, { hits: Number(val) })}>
+                                                        <SelectTrigger className="pokemon-editor-move-hits-trigger" title={`Move ${moveIdx + 1} Hits`} aria-label={`Move ${moveIdx + 1} Hits`}>
+                                                            <SelectValue />
+                                                        </SelectTrigger>
+                                                        <SelectContent>
+                                                            {hitOptions.map((hits) => (
+                                                                <SelectItem key={hits} value={String(hits)} className="pokemon-editor-move-category-option">{`×${hits}`}</SelectItem>
+                                                            ))}
+                                                        </SelectContent>
+                                                    </Select>
+                                                )}
+
                                                 <div className="pokemon-editor-move-base-power-cell">
-                                                    {move.basePower ?? 0}
+                                                    {isRealMove ? (
+                                                        <MoveBasePowerInput
+                                                            key={`${move.name}-${move.basePower ?? 0}`}
+                                                            basePower={move.basePower ?? 0}
+                                                            edited={Boolean(move.basePowerEdited) && move.basePower !== originalMove?.basePower}
+                                                            originalBasePower={originalMove?.basePower}
+                                                            moveNumber={moveIdx + 1}
+                                                            onCommit={(basePower) => updatePokemonMove(player, slotIndex, moveIdx, { basePower })}
+                                                        />
+                                                    ) : (move.basePower ?? 0)}
                                                 </div>
 
-                                                <Select value={move.type ?? "Normal"} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, undefined, val, undefined)}>
-                                                    <SelectTrigger className="pokemon-editor-move-type-trigger" title={`Move ${moveIdx + 1} Type`}>
+                                                <Select value={moveType} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, { type: val })}>
+                                                    <SelectTrigger
+                                                        className={`pokemon-editor-move-type-trigger${typeEdited ? " pokemon-editor-move-type-trigger-edited" : ""}`}
+                                                        title={typeEdited ? `Changed from ${originalMove?.type} (click to change type)` : `Move ${moveIdx + 1} Type (click to change)`}
+                                                        aria-label={`Move ${moveIdx + 1} Type`}
+                                                    >
                                                         <img
-                                                            src={TYPE_ICONS(move.type ?? "Normal")}
-                                                            alt={`${move.type ?? "Normal"} type`}
+                                                            src={TYPE_ICONS(moveType)}
+                                                            alt={`${moveType} type`}
                                                             className="pokemon-editor-move-type-image"
                                                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                                                         />
@@ -824,7 +903,7 @@ export default function PokemonEditor({
                                                     </SelectContent>
                                                 </Select>
 
-                                                <Select value={move.category ?? "Physical"} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, undefined, undefined, val)}>
+                                                <Select value={move.category ?? "Physical"} onValueChange={(val) => updatePokemonMove(player, slotIndex, moveIdx, { category: val })}>
                                                     <SelectTrigger className="pokemon-editor-move-category-trigger" title={`Move ${moveIdx + 1} Category`}>
                                                         <SelectValue />
                                                     </SelectTrigger>

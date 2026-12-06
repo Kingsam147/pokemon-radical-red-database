@@ -418,10 +418,27 @@
   @apply text-yellow-500;
 }
 .pokemon-editor-move-base-power-cell {
-  @apply h-7 w-8 text-xs border rounded bg-muted flex items-center justify-center font-semibold flex-shrink-0;
+  @apply h-7 w-10 text-xs border rounded bg-muted flex items-center justify-center font-semibold flex-shrink-0;
+}
+.pokemon-editor-move-base-power-input {
+  @apply h-full w-full bg-transparent text-center text-xs font-semibold rounded outline-none cursor-text transition-shadow duration-200 focus:ring-2 focus:ring-ring;
+}
+.pokemon-editor-move-override {
+  color: var(--stat-boosted);
+}
+.pokemon-editor-move-hits-trigger {
+  @apply h-7 w-14 px-2 text-xs border-slate-300 flex-shrink-0 cursor-pointer;
 }
 .pokemon-editor-move-type-trigger {
-  @apply h-8 w-8 p-0 rounded-full border-2 border-slate-300 flex-shrink-0 overflow-hidden [&>svg]:hidden aspect-square;
+  @apply relative h-8 w-8 p-0 rounded-full border-2 border-slate-300 flex-shrink-0 overflow-visible [&>svg]:hidden aspect-square cursor-pointer transition-[box-shadow,transform] duration-200 hover:ring-2 hover:ring-ring hover:ring-offset-1 hover:scale-105 focus-visible:ring-2 focus-visible:ring-ring;
+}
+.pokemon-editor-move-type-trigger-edited {
+  border-color: var(--stat-boosted);
+}
+.pokemon-editor-move-type-trigger-edited::after {
+  content: "";
+  @apply absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border border-background;
+  background-color: var(--stat-boosted);
 }
 .pokemon-editor-move-type-image {
   @apply w-full h-full object-cover rounded-full;
