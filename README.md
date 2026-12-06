@@ -74,6 +74,16 @@ MongoDB was chosen over PostgreSQL for this data because Pokemon data is natural
 | Full Pokemon dataset | Application memory (Map) | Process lifetime | Read-only reference data - loading once at startup costs ~200ms and saves a round-trip on every calc request |
 | Rate limit counters | Redis | 1 min (auth), window-matched (other) | Shared across instances; must survive restarts |
 | Damage calc results | Not cached | - | Results depend on user-provided inputs (EVs, IVs, boosts) that vary per request; cache hit rate would be negligible |
+| Abilities, items, natures, moves, types, statuses | Browser `localStorage` (`misc-data`) | Until `DATA_VERSION` changes | Fetched once per browser; reused while the backend's `/misc/version` matches the stored `misc-version` |
+
+### Updating game data (moves, abilities, items, ...)
+
+Editing a document in MongoDB is not enough on its own, because the backend keeps the data in memory and each browser keeps its own copy. To make an edit visible:
+
+1. **Edit the MongoDB document** (Atlas, Compass or `mongosh`). Moves live in the single document of the `moves` collection, keyed by normalized id (e.g. `db.moves.updateOne({}, { $set: { "flash.category": "Special" } })`).
+2. **Make the same change in the seed copy** under `Backend/game-data/seed/` (e.g. `moves.json`) so the repo matches the database.
+3. **Bump `DATA_VERSION`** (e.g. `v1` to `v2`): in `Backend/.env` locally, and in the backend's Vercel environment variables for the **Production** environment. This makes every browser download the data again.
+4. **Restart the backend** locally, or **redeploy** it on Vercel, so the in-memory copy is reloaded.
 
 ### Server readiness gate
 
