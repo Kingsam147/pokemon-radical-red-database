@@ -1,9 +1,12 @@
 import {Pokemon, PokemonType} from "@/lib/utils/types.ts";
 
+export const activeItemName = (pokemon: Pick<Pokemon, "item" | "itemConsumed">): string =>
+  pokemon.itemConsumed ? "None" : pokemon.item?.name ?? "None"
+
 export const formatPokemonForAPI = (pokemon: Pokemon) => ({
   name: pokemon.name,
   level: pokemon.level,
-  item: pokemon.item.name,
+  item: activeItemName(pokemon),
   nature: pokemon.nature.name,
   evs: {
     hp: pokemon.EVs.HP,

@@ -48,6 +48,12 @@ describe("getEffectiveStats — always-on abilities and items", () => {
     expect(getEffectiveStats(buildPokemon({ item: "Choice Scarf" }), noField, { applyStages: true })).toMatchObject({ Atk: 100, SpA: 100, Spe: 150 })
   })
 
+  test("a consumed or lost item stops boosting until it is given back", () => {
+    const scarfLost = { ...buildPokemon({ item: "Choice Scarf" }), itemConsumed: true }
+    expect(getEffectiveStats(scarfLost, noField, { applyStages: true }).Spe).toBe(100)
+    expect(getEffectiveStats({ ...scarfLost, itemConsumed: false }, noField, { applyStages: true }).Spe).toBe(150)
+  })
+
   test("Assault Vest raises only Special Defense", () => {
     expect(getEffectiveStats(buildPokemon({ item: "Assault Vest" }), noField, { applyStages: true })).toMatchObject({ Def: 100, SpD: 150 })
   })

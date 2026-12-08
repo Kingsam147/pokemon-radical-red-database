@@ -719,6 +719,7 @@ export default function PokemonBattleSimulator() {
                 updatePokemonItem={bench.updatePokemonItem}
                 updatePokemonAbility={bench.updatePokemonAbility}
                 updateAbilityToggle={bench.updateAbilityToggle}
+                updateItemConsumed={bench.updateItemConsumed}
                 updatePokemonMove={bench.updatePokemonMove}
                 updatePokemonGender={bench.updatePokemonGender}
                 updatePokemonStat={bench.updatePokemonStat}
@@ -791,6 +792,7 @@ export default function PokemonBattleSimulator() {
                 updatePokemonItem={bench.updatePokemonItem}
                 updatePokemonAbility={bench.updatePokemonAbility}
                 updateAbilityToggle={bench.updateAbilityToggle}
+                updateItemConsumed={bench.updateItemConsumed}
                 updatePokemonMove={bench.updatePokemonMove}
                 updatePokemonGender={bench.updatePokemonGender}
                 updatePokemonStat={bench.updatePokemonStat}

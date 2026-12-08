@@ -53,6 +53,7 @@ const renderEditor = (
       updatePokemonItem={noop}
       updatePokemonAbility={noop}
       updateAbilityToggle={noop}
+      updateItemConsumed={noop}
       updatePokemonMove={noop}
       updatePokemonGender={noop}
       updatePokemonStat={noop}
@@ -116,6 +117,22 @@ describe("PokemonEditor item and ability boosts on the Final stats", () => {
     const boostedCells = screen.getAllByTitle("Boosted by Light Ball (×2)")
     expect(boostedCells.map(cell => cell.textContent)).toEqual([String(final.Atk * 2), String(final.SpA * 2)])
     for (const cell of boostedCells) expect(cell.className).toContain("pokemon-editor-final-stat-boosted")
+  })
+
+  test("a consumed item shows None at the top and drops its boost, and unticking gives it back", () => {
+    const updateItemConsumed = vi.fn()
+    renderEditor(1, null, { ...GUEST_STARTER_PIKACHU_FIXTURE, itemConsumed: true }, [], { updateItemConsumed })
+    expect(document.querySelector(".pokemon-editor-item-pill")?.textContent).toBe("None")
+    expect(screen.queryByTitle(/Boosted by Light Ball/)).toBeNull()
+    const checkbox = screen.getByLabelText("Item consumed/lost") as HTMLInputElement
+    expect(checkbox.checked).toBe(true)
+    fireEvent.click(checkbox)
+    expect(updateItemConsumed).toHaveBeenCalledWith(1, 0, false)
+  })
+
+  test("the consumed box is hidden when the Pokemon holds nothing", () => {
+    renderEditor(1, null, { ...GUEST_STARTER_PIKACHU_FIXTURE, item: { ...GUEST_STARTER_PIKACHU_FIXTURE.item, name: "None" } })
+    expect(screen.queryByLabelText("Item consumed/lost")).toBeNull()
   })
 
   test("stats with nothing boosting them stay uncolored", () => {

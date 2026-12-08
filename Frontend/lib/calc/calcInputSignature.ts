@@ -13,7 +13,7 @@ export const typedCalcInputSignature = (pokemon: Pokemon | null | undefined): st
 export const instantCalcInputSignature = (pokemon: Pokemon | null | undefined): string => {
   if (!pokemon) return "none"
   return JSON.stringify([
-    pokemon.name, pokemon.nature?.name, pokemon.item?.name, pokemon.ability?.name, pokemon.ability?.toggledOn,
+    pokemon.name, pokemon.nature?.name, pokemon.item?.name, pokemon.itemConsumed ?? false, pokemon.ability?.name, pokemon.ability?.toggledOn,
     pokemon.status, pokemon.gender, pokemon.form?.formName, pokemon.statBoosts,
   ])
 }

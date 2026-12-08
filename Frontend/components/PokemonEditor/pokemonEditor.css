@@ -376,8 +376,15 @@
 .pokemon-editor-ability-label {
   @apply font-semibold whitespace-nowrap text-emerald-700;
 }
-.pokemon-editor-ability-row {
+.pokemon-editor-ability-row,
+.pokemon-editor-item-row {
   @apply flex flex-row gap-2;
+}
+.pokemon-editor-item-consumed-label {
+  @apply flex items-center gap-1 text-xs mt-1 whitespace-nowrap cursor-pointer;
+}
+.pokemon-editor-item-consumed-input {
+  @apply cursor-pointer;
 }
 .pokemon-editor-ability-trigger {
   @apply text-sm border rounded-md bg-background h-8 text-emerald-700 border-slate-300 focus:ring-2 focus:ring-emerald-500 outline-none;

@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { X, Save, Trash2, ChevronLeft, ChevronRight } from "lucide-react"
 
 import { Pokemon, Natures, Items, PokemonStatuses, PokemonStats, Gender, TrainerInfo, PokemonMoves } from "@/lib/utils/types.ts"
-import { getStatusStyle } from "@/lib/utils/formatters.ts"
+import { activeItemName, getStatusStyle } from "@/lib/utils/formatters.ts"
 import { ITEM_SPRITE, FEMALE_POKEMON_SPRITES, IS_MEGA_ITEM, MEGA_SYMBOL } from "@/lib/utils/sprites"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
 import type { MoveChanges } from "@/lib/hooks/useBench"
@@ -62,6 +62,7 @@ type TeamBenchProps = {
   updatePokemonItem: (player: 1 | 2, slotIndex: number, itemName: string) => void;
   updatePokemonAbility: (player: 1 | 2, slotIndex: number, abilityName: string) => void;
   updateAbilityToggle: (player: 1 | 2, slotIndex: number, toggledOn: boolean) => void;
+  updateItemConsumed: (player: 1 | 2, slotIndex: number, consumed: boolean) => void;
   updatePokemonMove: (player: 1 | 2, slotIndex: number, moveIndex: number, changes: MoveChanges) => void;
   updatePokemonGender: (player: 1 | 2, slotIndex: number, gender: Gender) => void;
   updatePokemonStat: (player: 1 | 2, slotIndex: number, statCategory: "baseStats" | "IVs" | "EVs" | "statBoosts", statName: keyof PokemonStats, value: string) => void;
@@ -109,6 +110,7 @@ export default function TeamBench({
   updatePokemonItem,
   updatePokemonAbility,
   updateAbilityToggle,
+  updateItemConsumed,
   updatePokemonMove,
   updatePokemonGender,
   updatePokemonStat,
@@ -226,6 +228,7 @@ export default function TeamBench({
               updatePokemonItem={updatePokemonItem}
               updatePokemonAbility={updatePokemonAbility}
               updateAbilityToggle={updateAbilityToggle}
+              updateItemConsumed={updateItemConsumed}
               updatePokemonMove={updatePokemonMove}
               updatePokemonGender={updatePokemonGender}
               updatePokemonStat={updatePokemonStat}
@@ -305,8 +308,8 @@ export default function TeamBench({
                       )}
                       <span className="team-bench-item-wrapper">
                         <Badge variant="outline" className="team-bench-item-badge">
-                          <img className="team-bench-item-sprite" src={ITEM_SPRITE(pokemon.item?.name ?? "")} alt={`${pokemon.item?.name ?? "no item"} icon`} />
-                          {pokemon.item?.name ?? "None"}
+                          <img className="team-bench-item-sprite" src={ITEM_SPRITE(activeItemName(pokemon))} alt={`${activeItemName(pokemon)} icon`} />
+                          {activeItemName(pokemon)}
                         </Badge>
                       </span>
                       {pokemon.status.name !== "Healthy" && (

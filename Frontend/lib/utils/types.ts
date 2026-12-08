@@ -32,6 +32,9 @@ export interface Pokemon {
   level: number
   nature: Nature
   item: Item
+  // The held item was eaten, knocked off or otherwise lost this battle. The item stays
+  // selected so it can be given back, but the Pokemon battles as if it holds nothing.
+  itemConsumed?: boolean
   ability: Ability
   abilities: Ability[]
   baseStats: PokemonStats

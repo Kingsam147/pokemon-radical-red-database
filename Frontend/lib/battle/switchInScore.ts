@@ -1,5 +1,6 @@
 import { KOChance, Pokemon, PokemonMove } from "@/lib/utils/types"
 import { EffectiveStats } from "@/lib/battle/effectiveStats"
+import { activeItemName } from "@/lib/utils/formatters"
 
 export const WALL_POINTS = 2
 export const SPEED_POINTS = 14
@@ -35,7 +36,7 @@ export const defaultMoveHits = (move: PokemonMove, attacker: Pokemon): number | 
   const range = moveHitRange(move)
   if (!range) return undefined
   if (attacker.ability?.name === "Skill Link") return range.maximum
-  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
+  if (activeItemName(attacker) === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
   return Math.min(range.minimum + 1, range.maximum)
 }
 
@@ -45,7 +46,7 @@ export const switchInMoveHits = (move: PokemonMove, attacker: Pokemon): number |
   const range = moveHitRange(move)
   if (!range) return undefined
   if (attacker.ability?.name === "Skill Link") return range.maximum
-  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
+  if (activeItemName(attacker) === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
   return range.minimum
 }
 

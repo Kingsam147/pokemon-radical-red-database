@@ -29,6 +29,13 @@ export interface MoveChanges {
   hits?: number
 }
 
+// Losing the held item is what activates Unburden, so its toggle follows the
+// consumed box both ways. It can still be flipped by hand afterwards.
+export function applyItemConsumed(pokemon: Pokemon, consumed: boolean): Pokemon {
+  const ability = pokemon.ability.name === "Unburden" ? { ...pokemon.ability, toggledOn: consumed } : pokemon.ability
+  return { ...pokemon, itemConsumed: consumed, ability }
+}
+
 // Picking a different move rebuilds it from the move data, which drops any temporary
 // type, base power, or hit-count override. Overrides on the same move stack.
 export function applyMoveChanges(pokemon: Pokemon, moveIndex: number, changes: MoveChanges, movesOptions: PokemonMoves): PokemonMove[] {
@@ -162,7 +169,15 @@ export function useBench({ statusOptions, natureOptions, itemOptions, movesOptio
     const setBench = player === 1 ? setPlayer1Bench : setPlayer2Bench
     setBench((prev) => prev.map((p, i) => {
       if (i !== slotIndex || !p) return p
-      return { ...p, item: itemOptions[itemName] }
+      return { ...p, item: itemOptions[itemName], itemConsumed: false }
+    }))
+  }
+
+  const updateItemConsumed = (player: 1 | 2, slotIndex: number, consumed: boolean) => {
+    const setBench = player === 1 ? setPlayer1Bench : setPlayer2Bench
+    setBench((prev) => prev.map((p, i) => {
+      if (i !== slotIndex || !p) return p
+      return applyItemConsumed(p, consumed)
     }))
   }
 
@@ -271,6 +286,7 @@ export function useBench({ statusOptions, natureOptions, itemOptions, movesOptio
     updatePokemonItem,
     updatePokemonAbility,
     updateAbilityToggle,
+    updateItemConsumed,
     updatePokemonMove,
     updatePokemonGender,
     updatePokemonStat,

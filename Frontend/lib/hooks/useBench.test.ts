@@ -1,5 +1,7 @@
 import { describe, test, expect } from "vitest"
-import { applyMoveChanges, isPokemonInBench, resolveSelectedMove } from "@/lib/hooks/useBench"
+import { applyItemConsumed, applyMoveChanges, isPokemonInBench, resolveSelectedMove } from "@/lib/hooks/useBench"
+import { formatPokemonForAPI } from "@/lib/utils/formatters"
+import { GUEST_STARTER_PIKACHU_FIXTURE } from "@/lib/data/guestStarterPikachuFixture"
 import type { Pokemon, PokemonMoves } from "@/lib/utils/types"
 
 const stub = (overrides: Partial<Pokemon>) => ({ ID: "25", name: "Pikachu", ...overrides }) as unknown as Pokemon
@@ -97,5 +99,28 @@ describe("applyMoveChanges", () => {
     const moveset = applyMoveChanges(holder, 1, { basePower: 120 }, movesOptions)
     expect(moveset[0]).toBe(holder.moveset[0])
     expect(moveset[1].basePower).toBe(120)
+  })
+})
+
+describe("applyItemConsumed", () => {
+  const unburden = { name: "Unburden", description: "", toggle: true, toggledOn: false }
+
+  test("losing the item switches Unburden on and getting it back switches it off", () => {
+    const holder = { ...GUEST_STARTER_PIKACHU_FIXTURE, ability: unburden }
+    const consumed = applyItemConsumed(holder, true)
+    expect(consumed.ability.toggledOn).toBe(true)
+    expect(applyItemConsumed(consumed, false).ability.toggledOn).toBe(false)
+  })
+
+  test("an ability other than Unburden keeps its own toggle state", () => {
+    const quillRush = { ...GUEST_STARTER_PIKACHU_FIXTURE, ability: { ...unburden, name: "Quill Rush" } }
+    expect(applyItemConsumed(quillRush, true).ability.toggledOn).toBe(false)
+  })
+
+  test("the calc sees no item while consumed but the real item stays selected", () => {
+    const consumed = applyItemConsumed(GUEST_STARTER_PIKACHU_FIXTURE, true)
+    expect(consumed.item.name).toBe("Light Ball")
+    expect(formatPokemonForAPI(consumed).item).toBe("None")
+    expect(formatPokemonForAPI(applyItemConsumed(consumed, false)).item).toBe("Light Ball")
   })
 })

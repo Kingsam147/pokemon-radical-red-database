@@ -1,4 +1,5 @@
 import { Pokemon } from "@/lib/utils/types"
+import { activeItemName } from "@/lib/utils/formatters"
 
 export type BattleStat = "Atk" | "Def" | "SpA" | "SpD" | "Spe"
 export type EffectiveStats = Record<BattleStat, number>
@@ -174,7 +175,7 @@ const collectModifiers = (
 ): StatModifier[] => {
   const modifiers: StatModifier[] = []
   const abilityName = pokemon.ability?.name ?? ""
-  const itemName = pokemon.item?.name ?? ""
+  const itemName = activeItemName(pokemon)
   const weather = conditions.cloudNineActive ? undefined : conditions.weather
 
   if (ALWAYS_ON_ABILITIES[abilityName]) modifiers.push(boost(abilityName, ALWAYS_ON_ABILITIES[abilityName]))
