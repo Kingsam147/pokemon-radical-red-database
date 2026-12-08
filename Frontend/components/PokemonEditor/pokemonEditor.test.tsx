@@ -124,7 +124,7 @@ describe("PokemonEditor item and ability boosts on the Final stats", () => {
     renderEditor(1, null, { ...GUEST_STARTER_PIKACHU_FIXTURE, itemConsumed: true }, [], { updateItemConsumed })
     expect(document.querySelector(".pokemon-editor-item-pill")?.textContent).toBe("None")
     expect(screen.queryByTitle(/Boosted by Light Ball/)).toBeNull()
-    const checkbox = screen.getByLabelText("Item consumed/lost") as HTMLInputElement
+    const checkbox = screen.getByLabelText("Consumed/lost") as HTMLInputElement
     expect(checkbox.checked).toBe(true)
     fireEvent.click(checkbox)
     expect(updateItemConsumed).toHaveBeenCalledWith(1, 0, false)
@@ -132,7 +132,7 @@ describe("PokemonEditor item and ability boosts on the Final stats", () => {
 
   test("the consumed box is hidden when the Pokemon holds nothing", () => {
     renderEditor(1, null, { ...GUEST_STARTER_PIKACHU_FIXTURE, item: { ...GUEST_STARTER_PIKACHU_FIXTURE.item, name: "None" } })
-    expect(screen.queryByLabelText("Item consumed/lost")).toBeNull()
+    expect(screen.queryByLabelText("Consumed/lost")).toBeNull()
   })
 
   test("stats with nothing boosting them stay uncolored", () => {

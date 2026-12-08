@@ -778,14 +778,14 @@ export default function PokemonEditor({
                                                 </SelectContent>
                                             </Select>
                                             {(pokemon.item?.name ?? "None") !== "None" && (
-                                                <label className="pokemon-editor-item-consumed-label" title="The Pokemon battles as if it holds no item; untick to give it back">
+                                                <label className="pokemon-editor-item-consumed-label" title="Item consumed or lost: the Pokemon battles as if it holds nothing. Untick to give it back.">
                                                     <input
                                                         type="checkbox"
                                                         checked={pokemon.itemConsumed ?? false}
                                                         onChange={(event) => updateItemConsumed(player, slotIndex, event.target.checked)}
                                                         className="pokemon-editor-item-consumed-input"
                                                     />
-                                                    Item consumed/lost
+                                                    Consumed/lost
                                                 </label>
                                             )}
                                         </div>
