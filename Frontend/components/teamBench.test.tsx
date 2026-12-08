@@ -70,6 +70,7 @@ const renderBench = (options: {
       updatePokemonItem={noop}
       updatePokemonAbility={noop}
       updateAbilityToggle={noop}
+      updateItemConsumed={noop}
       updatePokemonMove={noop}
       updatePokemonGender={noop}
       updatePokemonStat={noop}

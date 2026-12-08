@@ -31,6 +31,7 @@ import { buildMoveSelectorOptions } from "./moveSelectorOptions";
 import { EffectiveStats, StatModifier, getEffectiveStats, getStatModifiers, readFieldConditions } from "@/lib/battle/effectiveStats";
 import { defaultMoveHits, moveHitRange } from "@/lib/battle/switchInScore";
 import { MoveChanges, moveKey as moveOptionKey } from "@/lib/hooks/useBench";
+import { activeItemName } from "@/lib/utils/formatters";
 import "./pokemonEditor.css"
 
 // Background session saves are batched more loosely; they never block the UI.
@@ -71,6 +72,7 @@ type Props = {
     updatePokemonItem: (player: 1 | 2, slotIndex: number, itemName: string) => void
     updatePokemonAbility: (player: 1 | 2, slotIndex: number, abilityName: string) => void
     updateAbilityToggle: (player: 1 | 2, slotIndex: number, toggledOn: boolean) => void
+    updateItemConsumed: (player: 1 | 2, slotIndex: number, consumed: boolean) => void
     updatePokemonMove: (player: 1 | 2, slotIndex: number, moveIndex: number, changes: MoveChanges) => void
     updatePokemonGender: (player: 1 | 2, slotIndex: number, gender: Gender) => void
     updatePokemonStat: (player: 1 | 2, slotIndex: number, statCategory: "baseStats" | "IVs" | "EVs" | "statBoosts", statName: keyof PokemonStats, value: string) => void
@@ -156,7 +158,7 @@ export default function PokemonEditor({
     toggleHazard, p1Hazards, p2Hazards, activeEffects,
     natureOptions, itemOptions, statusOptions, allMoveOptions, restrictedMode,
     updatePokemonForm, updatePokemonHp, updatePokemonStatus,
-    updatePokemonNature, updatePokemonItem, updatePokemonAbility, updateAbilityToggle,
+    updatePokemonNature, updatePokemonItem, updatePokemonAbility, updateAbilityToggle, updateItemConsumed,
     updatePokemonMove, updatePokemonGender, updatePokemonStat, updatePokemonLevel,
     player1Bench, player2Bench, faintPokemon, switchInScore
 }: Props) {
@@ -185,6 +187,7 @@ export default function PokemonEditor({
     const defenderSlot = resolveDefenderSlot(defenderBench, calcBattleMode, targetSlot);
     const defender = defenderBench[defenderSlot] ?? null;
     const ownKey = `p${player}-${slotIndex}`;
+    const heldItem = pokemon ? activeItemName(pokemon) : "None";
 
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
@@ -513,9 +516,9 @@ export default function PokemonEditor({
                                 <span className="pokemon-editor-nature-pill" title={pokemon.nature.name}>
                                     <span className="pokemon-editor-pill-text">{pokemon.nature.name}</span>
                                 </span>
-                                <span className="pokemon-editor-item-pill" title={pokemon.item?.name ?? "None"}>
-                                    <span className="pokemon-editor-pill-text">{pokemon.item?.name ?? "None"}</span>
-                                    <img className="pokemon-editor-item-pill-sprite" src={ITEM_SPRITE(pokemon.item?.name ?? "")} alt={`${pokemon.item?.name ?? "no item"} icon`} />
+                                <span className="pokemon-editor-item-pill" title={heldItem}>
+                                    <span className="pokemon-editor-pill-text">{heldItem}</span>
+                                    <img className="pokemon-editor-item-pill-sprite" src={ITEM_SPRITE(heldItem)} alt={`${heldItem} icon`} />
                                 </span>
                                 <span className="pokemon-editor-ability-pill" title={pokemon.ability.name}>
                                     <span className="pokemon-editor-pill-text">{pokemon.ability.name}</span>
@@ -763,16 +766,29 @@ export default function PokemonEditor({
                                     </div>
                                     <div className="pokemon-editor-dropdown-grid">
                                         <Label className="pokemon-editor-item-label">Item:</Label>
-                                        <Select value={pokemon.item?.name ?? "None"} onValueChange={(val) => { updatePokemonItem(player, slotIndex, val); immediatePatch({ item: val }); }}>
-                                            <SelectTrigger className="pokemon-editor-item-trigger" title="Select Held Item">
-                                                <SelectValue placeholder="Select Item" />
-                                            </SelectTrigger>
-                                            <SelectContent position="popper" side="bottom">
-                                                {Object.keys(itemOptions ?? {}).map((item) => (
-                                                    <SelectItem key={item} value={item} className="pokemon-editor-item-option">{item}</SelectItem>
-                                                ))}
-                                            </SelectContent>
-                                        </Select>
+                                        <div className="pokemon-editor-item-row">
+                                            <Select value={pokemon.item?.name ?? "None"} onValueChange={(val) => { updatePokemonItem(player, slotIndex, val); immediatePatch({ item: val }); }}>
+                                                <SelectTrigger className="pokemon-editor-item-trigger" title="Select Held Item">
+                                                    <SelectValue placeholder="Select Item" />
+                                                </SelectTrigger>
+                                                <SelectContent position="popper" side="bottom">
+                                                    {Object.keys(itemOptions ?? {}).map((item) => (
+                                                        <SelectItem key={item} value={item} className="pokemon-editor-item-option">{item}</SelectItem>
+                                                    ))}
+                                                </SelectContent>
+                                            </Select>
+                                            {(pokemon.item?.name ?? "None") !== "None" && (
+                                                <label className="pokemon-editor-item-consumed-label" title="Item consumed or lost: the Pokemon battles as if it holds nothing. Untick to give it back.">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={pokemon.itemConsumed ?? false}
+                                                        onChange={(event) => updateItemConsumed(player, slotIndex, event.target.checked)}
+                                                        className="pokemon-editor-item-consumed-input"
+                                                    />
+                                                    Used
+                                                </label>
+                                            )}
+                                        </div>
                                     </div>
                                     <div className="pokemon-editor-dropdown-grid">
                                         <Label className="pokemon-editor-ability-label">Ability:</Label>
@@ -895,15 +911,17 @@ export default function PokemonEditor({
                                                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                                                         />
                                                     </SelectTrigger>
-                                                    <SelectContent>
-                                                        {allTypes.map((t) => (
-                                                            <SelectItem key={t} value={t}>
-                                                                <div className="pokemon-editor-move-type-option-wrapper">
-                                                                    <img src={TYPE_ICONS(t)} alt={t} className="pokemon-editor-move-type-option-image" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
-                                                                    <span className="pokemon-editor-move-category-option">{t}</span>
-                                                                </div>
-                                                            </SelectItem>
-                                                        ))}
+                                                    <SelectContent position="popper" side="bottom" className="pokemon-editor-move-type-content">
+                                                        <div className="pokemon-editor-move-type-grid">
+                                                            {allTypes.map((t) => (
+                                                                <SelectItem key={t} value={t} className="pokemon-editor-move-type-option">
+                                                                    <div className="pokemon-editor-move-type-option-wrapper">
+                                                                        <img src={TYPE_ICONS(t)} alt="" className="pokemon-editor-move-type-option-image" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                                                                        <span className="pokemon-editor-move-type-option-label">{t}</span>
+                                                                    </div>
+                                                                </SelectItem>
+                                                            ))}
+                                                        </div>
                                                     </SelectContent>
                                                 </Select>
 

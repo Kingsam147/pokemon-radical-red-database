@@ -1,5 +1,6 @@
 import { KOChance, Pokemon, PokemonMove } from "@/lib/utils/types"
 import { EffectiveStats } from "@/lib/battle/effectiveStats"
+import { activeItemName } from "@/lib/utils/formatters"
 
 export const WALL_POINTS = 2
 export const SPEED_POINTS = 14
@@ -35,7 +36,7 @@ export const defaultMoveHits = (move: PokemonMove, attacker: Pokemon): number | 
   const range = moveHitRange(move)
   if (!range) return undefined
   if (attacker.ability?.name === "Skill Link") return range.maximum
-  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
+  if (activeItemName(attacker) === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
   return Math.min(range.minimum + 1, range.maximum)
 }
 
@@ -45,7 +46,7 @@ export const switchInMoveHits = (move: PokemonMove, attacker: Pokemon): number |
   const range = moveHitRange(move)
   if (!range) return undefined
   if (attacker.ability?.name === "Skill Link") return range.maximum
-  if (attacker.item?.name === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
+  if (activeItemName(attacker) === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
   return range.minimum
 }
 
@@ -144,4 +145,51 @@ export const scoreDoublesSwitchIn = (input: DoublesScoreInput): number => {
     harmless: effectiveness.every(multiplier => multiplier < 1),
     threatened: effectiveness.some(multiplier => multiplier >= 2),
   })
+}
+
+// Enemy actives whose Intimidate is switched on. Each one has lowered the player's
+// active's Attack, and that drop stays while it remains in, whoever switches in next.
+export const countActiveIntimidators = (enemyActives: (Pokemon | null)[]): number =>
+  enemyActives.filter(enemy => enemy?.ability?.name === "Intimidate" && enemy.ability.toggledOn === true).length
+
+const INTIMIDATE_BLOCKING_ABILITIES = new Set([
+  "Clear Body", "White Smoke", "Hyper Cutter", "Full Metal Body", "Inner Focus", "Own Tempo", "Oblivious", "Scrappy",
+])
+const INTIMIDATE_RAISING_ABILITIES = new Set(["Contrary", "Defiant", "Guard Dog"])
+const MAX_STAGE = 6
+
+const stageMultiplier = (stage: number): number => (2 + Math.max(stage, 0)) / (2 - Math.min(stage, 0))
+
+const clampStage = (stage: number): number => Math.max(-MAX_STAGE, Math.min(MAX_STAGE, stage))
+
+const restage = (stat: number, fromStage: number, toStage: number): number =>
+  Math.floor(stat * stageMultiplier(toStage) / stageMultiplier(fromStage))
+
+// The attacker's stats after each active enemy Intimidate, following the same rules as
+// @smogon/calc's checkIntimidate so the wall check agrees with the damage calcs.
+export const intimidatedAttackerStats = (
+  attacker: Pokemon,
+  attackerStats: EffectiveStats,
+  intimidatorCount: number,
+): EffectiveStats => {
+  const abilityName = attacker.ability?.name ?? ""
+  const blocked = INTIMIDATE_BLOCKING_ABILITIES.has(abilityName) || activeItemName(attacker) === "Clear Amulet"
+  if (intimidatorCount === 0 || blocked) return attackerStats
+
+  const attackStage = attacker.statBoosts?.Atk ?? 0
+  const specialAttackStage = attacker.statBoosts?.SpA ?? 0
+  let newAttackStage = attackStage
+  let newSpecialAttackStage = specialAttackStage
+  for (let intimidator = 0; intimidator < intimidatorCount; intimidator++) {
+    if (INTIMIDATE_RAISING_ABILITIES.has(abilityName)) newAttackStage = clampStage(newAttackStage + 1)
+    else if (abilityName === "Simple") newAttackStage = clampStage(newAttackStage - 2)
+    else newAttackStage = clampStage(newAttackStage - 1)
+    if (abilityName === "Competitive") newSpecialAttackStage = clampStage(newSpecialAttackStage + 2)
+  }
+
+  return {
+    ...attackerStats,
+    Atk: restage(attackerStats.Atk, attackStage, newAttackStage),
+    SpA: restage(attackerStats.SpA, specialAttackStage, newSpecialAttackStage),
+  }
 }

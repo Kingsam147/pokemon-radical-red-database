@@ -4,7 +4,7 @@ import { Hazards } from "@/lib/hooks/useBattleField"
 import { buildSwitchInCalcCandidates, fetchSwitchInKOChances, switchInCalcKey, CalcCandidate } from "@/lib/api/runCalcs"
 import { getCachedDamageCalc } from "@/lib/cache/damageCalcCache"
 import { getEffectiveStats, readFieldConditions } from "@/lib/battle/effectiveStats"
-import { scoreDoublesSwitchIn, scoreSinglesSwitchIn } from "@/lib/battle/switchInScore"
+import { countActiveIntimidators, intimidatedAttackerStats, scoreDoublesSwitchIn, scoreSinglesSwitchIn } from "@/lib/battle/switchInScore"
 import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 
 const PLAYER_1_ACTIVE_SLOT = 0
@@ -42,10 +42,11 @@ export const useSwitchInScores = ({
   const enemyActives = isDoubles
     ? DOUBLES_ACTIVE_SLOTS.map(slot => player2Bench[slot] ?? null)
     : [player2Bench[0] ?? null]
+  const activeIntimidatorCount = countActiveIntimidators(enemyActives)
 
   const singlesAttacker = isDoubles ? null : myActives[0]
   const candidates = singlesAttacker
-    ? buildSwitchInCalcCandidates(singlesAttacker, player2Bench, p1Hazards, p2Hazards, activeEffects)
+    ? buildSwitchInCalcCandidates(singlesAttacker, player2Bench, p1Hazards, p2Hazards, activeEffects, activeIntimidatorCount)
     : []
   const candidatesSignature = candidates.map(candidate => candidate.cacheKey).join("|")
 
@@ -83,7 +84,11 @@ export const useSwitchInScores = ({
   return player2Bench.map((switchIn, switchInSlot) => myActives.map((attacker) => {
     if (!switchIn || !attacker) return null
     const conditions = readFieldConditions(activeEffects, [...myActives, ...enemyActives, switchIn])
-    const attackerStats = getEffectiveStats(attacker, conditions, { applyStages: true })
+    const attackerStats = intimidatedAttackerStats(
+      attacker,
+      getEffectiveStats(attacker, conditions, { applyStages: true }),
+      activeIntimidatorCount,
+    )
     const switchInStats = getEffectiveStats(switchIn, conditions, { applyStages: false })
 
     if (isDoubles) return scoreDoublesSwitchIn({ attacker, attackerStats, switchIn, switchInStats })
