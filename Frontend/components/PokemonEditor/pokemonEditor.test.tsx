@@ -208,6 +208,21 @@ describe("PokemonEditor move row overrides", () => {
     expect(typeButton.getAttribute("title")).toContain("Changed from Electric")
   })
 
+  test("the type button opens a 3-column grid anchored below it and picking a type changes the move", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    Element.prototype.scrollIntoView = vi.fn()
+    const updatePokemonMove = renderWithMoves([{ ...thunderbolt }])
+    fireEvent.keyDown(screen.getByLabelText("Move 1 Type"), { key: "Enter" })
+
+    const content = document.querySelector('[data-slot="select-content"]')
+    expect(content?.getAttribute("data-side")).toBe("bottom")
+    expect(content?.querySelector(".pokemon-editor-move-type-grid")?.children).toHaveLength(18)
+
+    fireEvent.keyDown(screen.getByRole("option", { name: "Water" }), { key: "Enter" })
+    expect(updatePokemonMove).toHaveBeenCalledWith(1, 0, 0, { type: "Water" })
+    vi.unstubAllGlobals()
+  })
+
   test("an untouched move shows no override markers", () => {
     renderWithMoves([{ ...thunderbolt }])
     expect(screen.getByLabelText("Move 1 Base Power").className).not.toContain("pokemon-editor-move-override")

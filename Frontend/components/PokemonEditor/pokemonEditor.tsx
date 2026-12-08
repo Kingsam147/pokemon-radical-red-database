@@ -911,15 +911,17 @@ export default function PokemonEditor({
                                                             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                                                         />
                                                     </SelectTrigger>
-                                                    <SelectContent>
-                                                        {allTypes.map((t) => (
-                                                            <SelectItem key={t} value={t}>
-                                                                <div className="pokemon-editor-move-type-option-wrapper">
-                                                                    <img src={TYPE_ICONS(t)} alt={t} className="pokemon-editor-move-type-option-image" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
-                                                                    <span className="pokemon-editor-move-category-option">{t}</span>
-                                                                </div>
-                                                            </SelectItem>
-                                                        ))}
+                                                    <SelectContent position="popper" side="bottom" className="pokemon-editor-move-type-content">
+                                                        <div className="pokemon-editor-move-type-grid">
+                                                            {allTypes.map((t) => (
+                                                                <SelectItem key={t} value={t} className="pokemon-editor-move-type-option">
+                                                                    <div className="pokemon-editor-move-type-option-wrapper">
+                                                                        <img src={TYPE_ICONS(t)} alt="" className="pokemon-editor-move-type-option-image" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                                                                        <span className="pokemon-editor-move-type-option-label">{t}</span>
+                                                                    </div>
+                                                                </SelectItem>
+                                                            ))}
+                                                        </div>
                                                     </SelectContent>
                                                 </Select>
 
