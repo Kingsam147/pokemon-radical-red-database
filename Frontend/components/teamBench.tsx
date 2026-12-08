@@ -10,6 +10,7 @@ import { Pokemon, Natures, Items, PokemonStatuses, PokemonStats, Gender, Trainer
 import { activeItemName, getStatusStyle } from "@/lib/utils/formatters.ts"
 import { ITEM_SPRITE, FEMALE_POKEMON_SPRITES, IS_MEGA_ITEM, MEGA_SYMBOL } from "@/lib/utils/sprites"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
+import BenchDetailPreview from "@/components/benchDetailPreview"
 import type { MoveChanges } from "@/lib/hooks/useBench"
 import { SwitchInScores, highestSwitchInScore } from "@/lib/hooks/useSwitchInScores"
 import "./teamBench.css"
@@ -336,6 +337,7 @@ export default function TeamBench({
               </div>
             ))}
           </div>
+          {isP1 && <BenchDetailPreview bench={bench} />}
         </div>
       </CardContent>
     </Card>

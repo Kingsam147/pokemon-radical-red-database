@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { Pokemon, Teams, Box, TrainerInfo, Abilities, Items, Natures, PokemonMoves, PokemonTypes, PokemonStatuses } from "@/lib/utils/types.ts"
 import { addPokemon, fetchBoxCount, loadSingleBox, resolveSingleBox, setAllBoxLevels } from "@/lib/api/boxes"
 import { levelBox, levelP2Bench, teamToBench, withLevel } from "@/lib/battle/levelCap"
+import { healPokemon, swapBenchSlots } from "@/lib/battle/battleReset"
 import { useLevelCap } from "@/lib/hooks/useLevelCap"
 import { MOVES_OPTIONS, ABILITY_OPTIONS, ITEMS_OPTIONS, NATURE_OPTIONS, TYPE_OPTIONS, STATUS_OPTIONS, MISC_VERSION } from "@/lib/api/misc"
 import { loadMyTeams, loadEnemyTeams, removeTeam, saveFullTeam } from "@/lib/api/teams"
@@ -557,20 +558,14 @@ export default function PokemonBattleSimulator() {
       })
     } else {
       const oldIndex = parseInt(source.split("-")[2])
-      setTargetBench((prev) => {
-        const newBench = [...prev]
-        const temp = newBench[index]
-        newBench[index] = newBench[oldIndex]
-        newBench[oldIndex] = temp
-        return newBench
-      })
+      setTargetBench((prev) => swapBenchSlots(prev, oldIndex, index, field.activeIndices))
     }
     bench.setDraggedPokemon(null)
   }
 
   const healTeam = () => {
     const heal = (p: Pokemon | null): Pokemon | null =>
-      p ? { ...p, currentHp: p.maxHp, status: options.statusOptions["Healthy"] } : p
+      p ? healPokemon(p, options.statusOptions["Healthy"]) : p
     bench.setPlayer1Bench((prev) => prev.map(heal))
     bench.setPlayer2Bench((prev) => prev.map(heal))
     const currentBox = boxManager.p1Boxes[boxManager.activeBoxIndex]
