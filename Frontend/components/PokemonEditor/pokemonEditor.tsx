@@ -785,7 +785,7 @@ export default function PokemonEditor({
                                                         onChange={(event) => updateItemConsumed(player, slotIndex, event.target.checked)}
                                                         className="pokemon-editor-item-consumed-input"
                                                     />
-                                                    Consumed/lost
+                                                    Used
                                                 </label>
                                             )}
                                         </div>
