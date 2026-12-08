@@ -297,6 +297,18 @@ describe("switch-in calcs (singles)", () => {
     expect(candidates[2].payload.defender.name).toBe("Switchin-Enemy-Bench-A")
   })
 
+  test("an active enemy Intimidate lowers the attacker for bench switch-ins but is not counted twice against the active", () => {
+    const attacker = buildPokemon("Switchin-Attacker-I", ["Tackle"])
+    const enemyActive = buildPokemon("Switchin-Enemy-Active-I", ["None"])
+    const enemyBench = buildPokemon("Switchin-Enemy-Bench-I", ["None"])
+
+    const candidates = buildSwitchInCalcCandidates(attacker, [enemyActive, enemyBench], noHazards, noHazards, [], 1)
+
+    expect(candidates.map(candidate => candidate.payload.opposingIntimidateCount)).toEqual([0, 1])
+    const withoutIntimidate = buildSwitchInCalcCandidates(attacker, [enemyActive, enemyBench], noHazards, noHazards, [])
+    expect(candidates[1].cacheKey).not.toBe(withoutIntimidate[1].cacheKey)
+  })
+
   test("player 2's hazards land on the Pokemon switching in", () => {
     const attacker = buildPokemon("Switchin-Attacker-B", ["Tackle"])
     const enemy = buildPokemon("Switchin-Enemy-B", ["None"])

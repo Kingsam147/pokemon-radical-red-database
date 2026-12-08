@@ -100,6 +100,7 @@ export const resolveDefenderSlot = (
 };
 
 const DOUBLES_ACTIVE_SLOTS = [0, 1];
+const SINGLES_ACTIVE_SLOT = 0;
 
 // Doubles: Intimidate hits both opposing Pokemon, so the defender's partner can have
 // lowered the attacker's Attack too. Counts the other opposing active slot when its
@@ -299,13 +300,16 @@ export const switchInCalcKey = (switchInSlot: number, moveIndex: number): string
   `switchin-${switchInSlot}-move${moveIndex}`;
 
 // Singles switch-in scoring: player 1's active attacking every occupied player 2 slot
-// with each damaging move, with player 2's hazards hitting the Pokemon on entry.
+// with each damaging move, with player 2's hazards hitting the Pokemon on entry. An
+// active enemy Intimidate has already lowered the attacker's Attack for every bench
+// switch-in; against the active itself the calculator applies that Intimidate on its own.
 export const buildSwitchInCalcCandidates = (
   attacker: Pokemon,
   switchIns: (Pokemon | null)[],
   p1Hazards: Hazards,
   p2Hazards: Hazards,
   activeEffects: string[],
+  activeIntimidatorCount = 0,
 ): CalcCandidate[] => {
   const field = buildField(1, p1Hazards, p2Hazards, activeEffects, "singles");
   const candidates: CalcCandidate[] = [];
@@ -318,7 +322,7 @@ export const buildSwitchInCalcCandidates = (
         switchIn,
         { ...move, isCrit: false, isZ: false },
         field,
-        0,
+        switchInSlot === SINGLES_ACTIVE_SLOT ? 0 : activeIntimidatorCount,
         switchInMoveHits(move, attacker)
       );
       candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });

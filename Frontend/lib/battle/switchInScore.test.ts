@@ -1,7 +1,7 @@
 import { describe, test, expect } from "vitest"
 import type { KOChance, Pokemon, PokemonMove } from "@/lib/utils/types"
 import type { EffectiveStats } from "@/lib/battle/effectiveStats"
-import { combineSwitchInScore, defaultMoveHits, scoreSinglesSwitchIn, scoreDoublesSwitchIn, switchInMoveHits, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
+import { combineSwitchInScore, countActiveIntimidators, defaultMoveHits, intimidatedAttackerStats, scoreSinglesSwitchIn, scoreDoublesSwitchIn, switchInMoveHits, typeEffectiveness, wallsAttacker } from "@/lib/battle/switchInScore"
 
 const stats = (overrides: Partial<EffectiveStats> = {}): EffectiveStats => ({ Atk: 100, Def: 100, SpA: 100, SpD: 100, Spe: 100, ...overrides })
 
@@ -233,5 +233,48 @@ describe("scoreDoublesSwitchIn", () => {
     const attacker = buildPokemon([move("Tackle", "Normal", "Physical")])
     const switchIn = buildPokemon([], GROUND_TYPE)
     expect(scoreDoublesSwitchIn({ attacker, attackerStats: stats(), switchIn, switchInStats: stats({ Def: 50, Spe: 50 }) })).toBe(0)
+  })
+})
+
+describe("Intimidate on the player's active during switch-in scoring", () => {
+  const attacker = (ability: string, item = "None", statBoosts: Record<string, number> = {}): Pokemon =>
+    ({ name: "Testmon", ability: { name: ability, toggle: false, toggledOn: false }, item: { name: item }, statBoosts, moveset: [] } as unknown as Pokemon)
+  const intimidator = (toggledOn: boolean): Pokemon =>
+    ({ name: "Gyarados", ability: { name: "Intimidate", toggle: true, toggledOn }, item: { name: "None" }, moveset: [] } as unknown as Pokemon)
+
+  test("only enemy actives with Intimidate switched on are counted", () => {
+    expect(countActiveIntimidators([intimidator(true), intimidator(false)])).toBe(1)
+    expect(countActiveIntimidators([intimidator(true), intimidator(true)])).toBe(2)
+    expect(countActiveIntimidators([null])).toBe(0)
+  })
+
+  test("one Intimidate drops Attack a stage, which turns a 100 Def switch-in into a wall against 120 Atk", () => {
+    const lowered = intimidatedAttackerStats(attacker("Overgrow"), stats({ Atk: 120 }), 1)
+    expect(lowered.Atk).toBe(80)
+    expect(wallsAttacker(stats(), lowered, [move("Tackle", "Normal", "Physical")])).toBe(true)
+  })
+
+  test("two Intimidates stack and the stage never goes below -6", () => {
+    expect(intimidatedAttackerStats(attacker("Overgrow"), stats({ Atk: 120 }), 2).Atk).toBe(60)
+    expect(intimidatedAttackerStats(attacker("Overgrow", "None", { Atk: -6 }), stats({ Atk: 25 }), 1).Atk).toBe(25)
+  })
+
+  test("Clear Body and a held Clear Amulet block it, but a used Clear Amulet does not", () => {
+    expect(intimidatedAttackerStats(attacker("Clear Body"), stats(), 1).Atk).toBe(100)
+    expect(intimidatedAttackerStats(attacker("Overgrow", "Clear Amulet"), stats(), 1).Atk).toBe(100)
+    const usedAmulet = { ...attacker("Overgrow", "Clear Amulet"), itemConsumed: true }
+    expect(intimidatedAttackerStats(usedAmulet, stats(), 1).Atk).toBe(66)
+  })
+
+  test("Defiant raises Attack, Simple doubles the drop, and Competitive raises Special Attack", () => {
+    expect(intimidatedAttackerStats(attacker("Defiant"), stats(), 1).Atk).toBe(150)
+    expect(intimidatedAttackerStats(attacker("Simple"), stats(), 1).Atk).toBe(50)
+    const competitive = intimidatedAttackerStats(attacker("Competitive"), stats(), 1)
+    expect(competitive).toMatchObject({ Atk: 66, SpA: 200 })
+  })
+
+  test("no active Intimidate leaves the stats untouched", () => {
+    const original = stats({ Atk: 120 })
+    expect(intimidatedAttackerStats(attacker("Overgrow"), original, 0)).toBe(original)
   })
 })
