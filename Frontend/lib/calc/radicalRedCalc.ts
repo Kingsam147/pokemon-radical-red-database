@@ -110,6 +110,13 @@ const requireStatsAndTypes = (pokemon: CalcPokemon, label: string) => {
   }
 }
 
+// @smogon/calc looks species up in its vanilla Gen 9 data. Radical Red changes many
+// base stats and types, so the database values (rawStats holds base stats) replace them.
+const radicalRedSpeciesOverrides = (pokemon: CalcPokemon): PokemonOptions["overrides"] => ({
+  baseStats: pokemon.rawStats,
+  types: pokemon.types,
+} as PokemonOptions["overrides"])
+
 // Product of the type chart multipliers for every defending type. Types the chart
 // doesn't list count as neutral rather than breaking the calculation.
 const typeEffectiveness = (moveType: string, defenderTypes: readonly string[], typeChart: TypeChart): number =>
@@ -304,6 +311,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
     gender: attacker.gender as PokemonOptions["gender"],
     originalCurHP: attacker.currentHP,
     alliesFainted: attacker.alliesFainted ?? 0,
+    overrides: radicalRedSpeciesOverrides(attacker),
   })
 
   // Intimidate from the defender itself is applied by @smogon/calc. In doubles the
@@ -338,6 +346,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
     status: toSmogonStatus(defender.status),
     gender: defender.gender as PokemonOptions["gender"],
     originalCurHP: defender.currentHP,
+    overrides: radicalRedSpeciesOverrides(defender),
   })
 
   // A typed base power on a move whose power @smogon/calc works out itself (Eruption,
