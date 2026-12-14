@@ -920,3 +920,51 @@ describe("Blubber Defense", () => {
     expect(calculateDamage(fullHP, {}).damage).toEqual(scaled(referenceDamage(fullHP), 0.5))
   })
 })
+
+// Values below come from the official Radical Red damage calculator for the same matchup.
+describe("Radical Red base stats and types", () => {
+  const perfectIVs = { hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 }
+  const noEVs = { hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 }
+
+  const luxio: CalcPokemon = {
+    name: "Luxio", level: 16, nature: "Adamant", ability: "Intimidate", abilityOn: true, item: "Oran Berry",
+    status: "Healthy", gender: "M", currentHP: 50, maxHP: 50,
+    rawStats: { hp: 60, atk: 85, def: 49, spa: 60, spd: 49, spe: 60 },
+    types: ["Electric"], evs: noEVs, ivs: perfectIVs,
+  }
+
+  // Radical Red buffs Kricketune's Atk, Def, SpD and Spe over the vanilla 77/85/51/55/51/65.
+  const kricketune: CalcPokemon = {
+    name: "Kricketune", level: 13, nature: "Bashful", ability: "Technician", item: "Lum Berry",
+    status: "Healthy", gender: "M", currentHP: 47, maxHP: 47,
+    rawStats: { hp: 77, atk: 95, def: 71, spa: 55, spd: 71, spe: 80 },
+    types: ["Bug"], evs: noEVs, ivs: perfectIVs,
+  }
+
+  const physical = (name: string, type: string, basePower: number) =>
+    ({ name, type, category: "Physical", basePower, flags: { contact: 1 } })
+
+  test.each([
+    ["Spark", physical("Spark", "Electric", 65), 21, 25],
+    ["Bite", physical("Bite", "Dark", 60), 13, 16],
+    ["Tackle", physical("Tackle", "Normal", 40), 9, 11],
+  ])("Luxio's %s hits Kricketune's Radical Red Defense, not its vanilla one", (_label, move, minDamage, maxDamage) => {
+    const result = calculateDamage({ attacker: luxio, defender: kricketune, move, field: { gameType: "Singles" } }, {})
+    expect(Math.min(...result.damage)).toBe(minDamage)
+    expect(Math.max(...result.damage)).toBe(maxDamage)
+  })
+
+  test("Kricketune attacks with its Radical Red Attack into an Intimidating Luxio", () => {
+    const bugBite = physical("Bug Bite", "Bug", 60)
+    const result = calculateDamage({ attacker: kricketune, defender: luxio, move: bugBite, field: { gameType: "Singles" } }, {})
+    expect(Math.min(...result.damage)).toBe(16)
+    expect(Math.max(...result.damage)).toBe(19)
+  })
+
+  test("the database types replace the species' vanilla types", () => {
+    const groundKricketune = { ...kricketune, types: ["Bug", "Ground"] }
+    const spark = physical("Spark", "Electric", 65)
+    const result = calculateDamage({ attacker: luxio, defender: groundKricketune, move: spark, field: { gameType: "Singles" } }, {})
+    expect(result.damage.every(roll => roll === 0)).toBe(true)
+  })
+})
