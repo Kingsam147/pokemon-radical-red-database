@@ -31,6 +31,7 @@ import { useBoxManager } from "@/lib/hooks/useBoxManager"
 import { useTeamManager } from "@/lib/hooks/useTeamManager"
 import { useBattleField } from "@/lib/hooks/useBattleField"
 import { useBench } from "@/lib/hooks/useBench"
+import { useTurns } from "@/lib/hooks/useTurns"
 import { useUIState } from "@/lib/hooks/useUIState"
 import { useSwitchInScores } from "@/lib/hooks/useSwitchInScores"
 import { setCalcTypeChart } from "@/lib/api/runCalcs"
@@ -62,6 +63,7 @@ export default function PokemonBattleSimulator() {
     movesOptions: options.movesOptions,
   })
   const ui = useUIState()
+  const turnHistory = useTurns(bench.player1Bench, bench.player2Bench, bench.setPlayer1Bench, bench.setPlayer2Bench)
   useLiveMoveAvailability({
     bench: bench.player1Bench,
     setBench: bench.setPlayer1Bench,
@@ -646,9 +648,6 @@ export default function PokemonBattleSimulator() {
     }
   }
 
-  const player1Active = field.battleMode !== "singles" ? bench.player1Bench[0] : [bench.player1Bench[0], bench.player1Bench[1]]
-  const player2Active = field.battleMode !== "singles" ? bench.player2Bench[0] : [bench.player2Bench[0], bench.player2Bench[1]]
-
   return (
     <div className="flex h-screen">
       <ToolSidebar
@@ -675,7 +674,13 @@ export default function PokemonBattleSimulator() {
             levelCap={levelCap.levelCap}
             onSetAllP1Levels={handleSetAllP1Levels}
           />
-          <TurnEditor healTeam={healTeam} player1Active={player1Active} player2Active={player2Active} />
+          <TurnEditor
+            turns={turnHistory.turns}
+            currentTurn={turnHistory.currentTurn}
+            onSelectTurn={turnHistory.selectTurn}
+            onAddTurn={turnHistory.addTurn}
+            healTeam={healTeam}
+          />
 
           <div className="flex flex-row items-start justify-center w-full flex-nowrap">
             {isP1Loading ? (
