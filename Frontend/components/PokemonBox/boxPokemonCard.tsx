@@ -2,7 +2,7 @@
 
 import React from "react"
 import { Button } from "@/components/ui/button"
-import { X, Plus } from "lucide-react"
+import { Plus } from "lucide-react"
 import { Pokemon } from "@/lib/utils/types.ts"
 import { FEMALE_POKEMON_SPRITES } from "@/lib/utils/sprites"
 import "./boxPokemonCard.css"
@@ -12,7 +12,6 @@ type BoxPokemonCardProps = {
   slotKey: string;
   boxIndex: number;
   removeMode: boolean;
-  isInBench: boolean;
   onDragStart: (pokemon: Pokemon, source: string) => void;
   onToggleInBench: () => void;
   onRemoveFromBox: () => Promise<void>;
@@ -23,7 +22,6 @@ export default function BoxPokemonCard({
   slotKey,
   boxIndex,
   removeMode,
-  isInBench,
   onDragStart,
   onToggleInBench,
   onRemoveFromBox,
@@ -70,23 +68,14 @@ export default function BoxPokemonCard({
 
       <Button
         size="sm"
-        variant={isInBench ? "destructive" : "default"}
-        title={isInBench ? `Remove ${pokemon.name} from team` : `Add ${pokemon.name} to team`}
+        variant="default"
+        title={`Add ${pokemon.name} to team`}
         className="box-pokemon-bench-button"
         data-testid={`bench-toggle-${pokemon.name}`}
         onClick={() => onToggleInBench()}
       >
-        {isInBench ? (
-          <>
-            <X className="box-pokemon-bench-icon-remove" />
-            Remove
-          </>
-        ) : (
-          <>
-            <Plus className="box-pokemon-bench-icon-add" />
-            Add
-          </>
-        )}
+        <Plus className="box-pokemon-bench-icon-add" />
+        Add
       </Button>
     </div>
   );

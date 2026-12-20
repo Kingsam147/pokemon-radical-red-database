@@ -134,7 +134,9 @@ export default function PokemonBox({
               ) : (
                 <div className="pokemon-box-grid">
                   {Object.entries(box).map(([slotKey, pokemon]) => {
-                    if (!pokemon) {
+                    // A Pokemon on the bench leaves a blank slot in the box -- a benched
+                    // Pokemon must never also appear in the box, however it got there.
+                    if (!pokemon || isInBench(pokemon, 1, slotKey)) {
                       return (
                         <div
                           key={slotKey}
@@ -149,7 +151,6 @@ export default function PokemonBox({
                         slotKey={slotKey}
                         boxIndex={boxIndex}
                         removeMode={removeMode}
-                        isInBench={isInBench(pokemon, 1, slotKey)}
                         onDragStart={onDragStart}
                         onToggleInBench={() => onTogglePokemonInBench(pokemon, 1, slotKey)}
                         onRemoveFromBox={() => onRemoveFromBox(boxIndex, pokemon.name, slotKey)}
