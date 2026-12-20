@@ -26,7 +26,7 @@ export default function TurnEditor({ turns, currentTurn, onSelectTurn, onAddTurn
                 >
                     Heal All Pokemon
                 </Button>
-                <Button onClick={onAddTurn} variant="default">
+                <Button onClick={onAddTurn} variant="default" className="turn-editor-add-button">
                     Add Turn
                 </Button>
             </CardHeader>

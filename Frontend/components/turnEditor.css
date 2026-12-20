@@ -5,7 +5,11 @@
 }
 
 .turn-editor-heal-button {
-  @apply border-emerald-500 text-emerald-700 hover:bg-emerald-50;
+  @apply cursor-pointer border-emerald-500 text-emerald-700 hover:bg-emerald-50;
+}
+
+.turn-editor-add-button {
+  @apply cursor-pointer border border-primary transition-colors duration-200 hover:bg-white hover:text-primary;
 }
 
 .turn-editor-tabs-list {
