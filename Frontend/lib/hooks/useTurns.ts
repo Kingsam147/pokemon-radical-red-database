@@ -23,6 +23,15 @@ const cloneSnapshot = (snapshot: Snapshot): Snapshot => ({
 const fingerprint = (player1Bench: Bench, player2Bench: Bench): string =>
   JSON.stringify([player1Bench, player2Bench], (key, value) => (key === "allMoves" ? undefined : value))
 
+const createInitialTurn = (): TurnData => ({
+  turnNumber: 1,
+  action: "Battle Start",
+  player1Hp: 0,
+  player2Hp: 0,
+  player1Bench: [],
+  player2Bench: [],
+})
+
 // Each turn tab holds a freeze-frame of both benches, and the tabs form a linear
 // timeline. Leaving a turn saves the live bench into it; if the turn was changed since
 // it was entered, every later turn is overwritten to match, so editing an earlier turn
@@ -33,9 +42,7 @@ export function useTurns(
   setPlayer1Bench: (bench: Bench) => void,
   setPlayer2Bench: (bench: Bench) => void,
 ) {
-  const [turns, setTurns] = useState<TurnData[]>([
-    { turnNumber: 1, action: "Battle Start", player1Hp: 0, player2Hp: 0, player1Bench: [], player2Bench: [] },
-  ])
+  const [turns, setTurns] = useState<TurnData[]>([createInitialTurn()])
   const [currentTurn, setCurrentTurn] = useState(1)
 
   // selectTurn/addTurn are redefined every render and never memoized, so they always
@@ -88,5 +95,13 @@ export function useTurns(
     setCurrentTurn(newTurnNumber)
   }
 
-  return { turns, currentTurn, selectTurn, addTurn }
+  // Healing resets the battle, so the timeline collapses back to a single Turn 1. The
+  // live (healed) bench stays as-is and becomes Turn 1's snapshot on the next tab-leave,
+  // matching how the initial Turn 1 is populated.
+  const resetTurns = () => {
+    setTurns([createInitialTurn()])
+    setCurrentTurn(1)
+  }
+
+  return { turns, currentTurn, selectTurn, addTurn, resetTurns }
 }

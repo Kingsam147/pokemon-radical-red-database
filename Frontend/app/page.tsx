@@ -578,6 +578,8 @@ export default function PokemonBattleSimulator() {
       })
       boxManager.updateActiveBox(healBox)
     }
+    // Healing resets the battle, so the turn timeline collapses back to Turn 1.
+    turnHistory.resetTurns()
   }
 
   const handleImportModal = async (text: string) => {

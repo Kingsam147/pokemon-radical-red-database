@@ -127,4 +127,18 @@ describe("useTurns", () => {
     expect(hpOnTurn(harness, 3)).toBe(60)
     expect(hpOnTurn(harness, 4)).toBe(40)
   })
+
+  test("resetTurns collapses the timeline back to a single Turn 1", () => {
+    const harness = buildLadder()
+    expect(harness.view.result.current.turns).toHaveLength(4)
+
+    act(() => harness.view.result.current.selectTurn(3))
+    harness.sync()
+    act(() => harness.view.result.current.resetTurns())
+    harness.sync()
+
+    expect(harness.view.result.current.turns).toHaveLength(1)
+    expect(harness.view.result.current.turns[0].turnNumber).toBe(1)
+    expect(harness.view.result.current.currentTurn).toBe(1)
+  })
 })
