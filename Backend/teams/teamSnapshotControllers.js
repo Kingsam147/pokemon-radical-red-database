@@ -5,29 +5,25 @@ const logger = require('../infrastructure/logger/logger');
 const { USER_ACTION_EVENTS } = require('../infrastructure/logger/events');
 
 const paramsSchema = z.object({
-  player: z.literal('1', { errorMap: () => ({ message: 'turn snapshots only exist for player 1' }) }),
+  player: z.literal('1', { error: 'turn snapshots only exist for player 1' }),
   teamName: z.string().min(1).max(100),
 });
 
 const benchSchema = z.array(z.record(z.string(), z.unknown()).nullable()).max(6);
 
-const turnSchema = z
-  .object({
-    turnNumber: z.number().int().positive(),
-    action: z.string().max(64),
-    player1Hp: z.number(),
-    player2Hp: z.number(),
-    player1Bench: benchSchema,
-    player2Bench: benchSchema,
-  })
-  .strict();
+const turnSchema = z.strictObject({
+  turnNumber: z.number().int().positive(),
+  action: z.string().max(64),
+  player1Hp: z.number(),
+  player2Hp: z.number(),
+  player1Bench: benchSchema,
+  player2Bench: benchSchema,
+});
 
-const snapshotBodySchema = z
-  .object({
-    turns: z.array(turnSchema).min(1).max(MAX_TURNS),
-    p2TeamName: z.string().min(1).max(100).nullable(),
-  })
-  .strict();
+const snapshotBodySchema = z.strictObject({
+  turns: z.array(turnSchema).min(1).max(MAX_TURNS),
+  p2TeamName: z.string().min(1).max(100).nullable(),
+});
 
 const invalidRequest = (res, issues) =>
   res.status(400).json({
