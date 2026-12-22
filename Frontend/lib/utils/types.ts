@@ -125,6 +125,8 @@ export interface TurnData {
   player1Hp: number
   player2Hp: number
   action: string
+  player1Bench: (Pokemon | null)[]
+  player2Bench: (Pokemon | null)[]
 }
 
 export interface Box {

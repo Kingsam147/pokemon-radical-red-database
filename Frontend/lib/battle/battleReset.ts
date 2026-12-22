@@ -14,7 +14,9 @@ export function healPokemon(pokemon: Pokemon, healthyStatus: PokemonStatus): Pok
   return {
     ...clearStatStages(pokemon),
     currentHp: pokemon.maxHp,
-    status: healthyStatus,
+    // Fall back to the current status if the "Healthy" option hasn't loaded yet, so a
+    // data-load failure degrades gracefully instead of setting an undefined status.
+    status: healthyStatus ?? pokemon.status,
     itemConsumed: false,
   }
 }

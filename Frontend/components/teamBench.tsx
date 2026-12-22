@@ -284,7 +284,7 @@ export default function TeamBench({
                         alt={pokemon.name}
                         className="team-bench-pokemon-sprite"
                       />
-                      {pokemon.status.name !== "Healthy" && (
+                      {pokemon.status && pokemon.status.name !== "Healthy" && (
                         <div className="team-bench-status-banner-wrapper">
                           <div className={`team-bench-status-banner ${getStatusStyle(pokemon.status.name)}`}>
                             {pokemon.status.name}
@@ -313,7 +313,7 @@ export default function TeamBench({
                           {activeItemName(pokemon)}
                         </Badge>
                       </span>
-                      {pokemon.status.name !== "Healthy" && (
+                      {pokemon.status && pokemon.status.name !== "Healthy" && (
                         <span className={`team-bench-status-pill ${getStatusStyle(pokemon.status.name)}`}>
                           {pokemon.status.name}
                         </span>

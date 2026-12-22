@@ -1,48 +1,19 @@
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { TurnData, Pokemon } from "@/lib/utils/types.ts"
-import TurnViewComponent from "@/components/turnView"
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
-import { useState } from "react"
+import { TurnData } from "@/lib/utils/types.ts"
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import "./turnEditor.css"
 
-type ActivePokemon = Pokemon | (Pokemon | null)[] | null
-
-const getCurrentHp = (active: ActivePokemon): number | undefined =>
-    Array.isArray(active) ? undefined : active?.currentHp
-
 type Props = {
+    turns: TurnData[]
+    currentTurn: number
+    onSelectTurn: (turnNumber: number) => void
+    onAddTurn: () => void
     healTeam: () => void
-    player1Active: ActivePokemon
-    player2Active: ActivePokemon
 }
 
-export default function TurnEditor({ healTeam, player1Active, player2Active }: Props) {
-
-    const [turns, setTurns] = useState<TurnData[]>([
-        { turnNumber: 1, player1Hp: 150, player2Hp: 150, action: "Battle Start" },
-        { turnNumber: 2, player1Hp: 135, player2Hp: 120, action: "Pikachu used Thunderbolt!" },
-        { turnNumber: 3, player1Hp: 100, player2Hp: 120, action: "Charizard used Flamethrower!" },
-        { turnNumber: 4, player1Hp: 100, player2Hp: 80, action: "Pikachu used Thunderbolt!" },
-    ])
-
-    const [currentTurn, setCurrentTurn] = useState(1)
-
-    const handleAddTurn = () => {
-        const newTurnNumber = turns.length + 1
-        const newTurn: TurnData = {
-            turnNumber: newTurnNumber,
-            player1Hp: getCurrentHp(player1Active) || 150,
-            player2Hp: getCurrentHp(player2Active) || 150,
-            action: "Turn added",
-        }
-        setTurns([...turns, newTurn])
-        setCurrentTurn(newTurnNumber)
-    }
-
-    const TurnView = ({ turn }: { turn: TurnData }) => {
-        return <TurnViewComponent turn={turn} />
-    }
+export default function TurnEditor({ turns, currentTurn, onSelectTurn, onAddTurn, healTeam }: Props) {
+    const activeIndex = Math.max(0, turns.findIndex((turn) => turn.turnNumber === currentTurn))
 
     return (
         <Card>
@@ -55,13 +26,22 @@ export default function TurnEditor({ healTeam, player1Active, player2Active }: P
                 >
                     Heal All Pokemon
                 </Button>
-                <Button onClick={handleAddTurn} variant="default">
+                <Button onClick={onAddTurn} variant="default" className="turn-editor-add-button">
                     Add Turn
                 </Button>
             </CardHeader>
             <CardContent>
-                <Tabs value={currentTurn.toString()} onValueChange={(v) => setCurrentTurn(Number.parseInt(v))}>
+                <Tabs value={currentTurn.toString()} onValueChange={(v) => onSelectTurn(Number.parseInt(v))}>
                     <TabsList className="turn-editor-tabs-list">
+                        {/* Sliding selection highlight -- equal-width tabs let one indicator
+                            translate exactly one tab per step. */}
+                        <span
+                            className="turn-editor-tab-indicator"
+                            style={{
+                                width: `calc((100% - 6px) / ${turns.length})`,
+                                transform: `translateX(${activeIndex * 100}%)`,
+                            }}
+                        />
                         {turns.map((turn) => (
                             <TabsTrigger
                                 key={turn.turnNumber}
@@ -72,12 +52,6 @@ export default function TurnEditor({ healTeam, player1Active, player2Active }: P
                             </TabsTrigger>
                         ))}
                     </TabsList>
-
-                    {turns.map((turn) => (
-                        <TabsContent key={turn.turnNumber} value={turn.turnNumber.toString()}>
-                            <TurnView turn={turn} />
-                        </TabsContent>
-                    ))}
                 </Tabs>
             </CardContent>
         </Card>
