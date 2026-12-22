@@ -15,6 +15,7 @@ const USER_ACTION_EVENTS = {
   TEAM_DELETED: 'user.team.deleted',
   TEAM_CLEARED_ALL: 'user.team.cleared_all',
   TEAM_SAVED: 'user.team.saved',
+  TEAM_SNAPSHOT_SAVED: 'user.team.snapshot_saved',
   BOX_CREATED: 'user.box.created',
   BOX_REMOVED: 'user.box.removed',
   BOX_CLEARED: 'user.box.cleared',

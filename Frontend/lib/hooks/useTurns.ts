@@ -103,5 +103,24 @@ export function useTurns(
     setCurrentTurn(1)
   }
 
-  return { turns, currentTurn, selectTurn, addTurn, resetTurns }
+  // The whole timeline as it stands right now -- the live bench is folded into the current
+  // turn first, so edits made since entering it are included.
+  const captureTimeline = (): TurnData[] =>
+    commitCurrent(turns).map((turn) => ({ ...turn, ...cloneSnapshot(turn) }))
+
+  // Loads a saved timeline and lands on Turn 1. The previous timeline is discarded without
+  // committing, since the live bench belongs to whatever was on screen before the load.
+  const restoreTimeline = (savedTurns: TurnData[]) => {
+    if (savedTurns.length === 0) {
+      resetTurns()
+      return
+    }
+    const restored = savedTurns.map((turn) => ({ ...turn, ...cloneSnapshot(turn) }))
+    setTurns(restored)
+    setCurrentTurn(1)
+    setPlayer1Bench(cloneBench(restored[0].player1Bench))
+    setPlayer2Bench(cloneBench(restored[0].player2Bench))
+  }
+
+  return { turns, currentTurn, selectTurn, addTurn, resetTurns, captureTimeline, restoreTimeline }
 }

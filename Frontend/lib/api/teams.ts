@@ -17,6 +17,7 @@ import { teamPayload,
   Teams,
   RawTeam,
   RawPokemon,
+  TeamSnapshot,
   TrainerInfo, createPokemon} from "@/lib/utils/types.ts";
 
 import { POKEMON_SPRITES } from "@/lib/utils/sprites.ts";
@@ -203,4 +204,15 @@ export async function loadMyTeams(
 export async function saveFullTeam(playerID: string, teamName: string, bench: (Pokemon | null)[]) {
   const res = await apiClient.put(`/teams/${playerID}/${teamName}`, { bench });
   return res.data;
+}
+
+export async function saveTeamSnapshot(teamName: string, snapshot: TeamSnapshot) {
+  const res = await apiClient.put(`/teams/1/${encodeURIComponent(teamName)}/snapshot`, snapshot);
+  return res.data;
+}
+
+// Null for a team saved before turn snapshots existed.
+export async function fetchTeamSnapshot(teamName: string): Promise<TeamSnapshot | null> {
+  const res = await apiClient.get(`/teams/1/${encodeURIComponent(teamName)}/snapshot`);
+  return res.data.snapshot ?? null;
 }

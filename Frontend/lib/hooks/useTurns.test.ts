@@ -141,4 +141,61 @@ describe("useTurns", () => {
     expect(harness.view.result.current.turns[0].turnNumber).toBe(1)
     expect(harness.view.result.current.currentTurn).toBe(1)
   })
+
+  test("captureTimeline includes edits made to the current turn since entering it", () => {
+    const harness = setup([mon("Pikachu", 100)], [mon("Gengar", 100)])
+    act(() => harness.view.result.current.addTurn())
+    harness.sync()
+
+    harness.live.p1 = [mon("Pikachu", 30)]
+    harness.sync()
+
+    const captured = harness.view.result.current.captureTimeline()
+    expect(captured.map((turn) => turn.player1Bench[0]?.currentHp)).toEqual([100, 30])
+    expect(captured[1].player1Hp).toBe(30)
+    // The capture is a detached copy: changing it can't reach the hook's own history.
+    captured[0].player1Bench[0]!.currentHp = 1
+    expect(harness.view.result.current.captureTimeline()[0].player1Bench[0]?.currentHp).toBe(100)
+  })
+
+  test("restoreTimeline brings back every saved turn and lands on Turn 1 with its benches", () => {
+    const source = setup([mon("Pikachu", 100)], [mon("Gengar", 90)])
+    act(() => source.view.result.current.addTurn())
+    source.sync()
+    source.live.p1 = [mon("Pikachu", 40)]
+    source.live.p2 = [mon("Gengar", 10)]
+    source.sync()
+    const saved = source.view.result.current.captureTimeline()
+
+    const target = setup([mon("Eevee", 55)], [mon("Onix", 55)])
+    act(() => target.view.result.current.addTurn())
+    act(() => target.view.result.current.addTurn())
+    target.sync()
+
+    act(() => target.view.result.current.restoreTimeline(saved))
+    target.sync()
+
+    expect(target.view.result.current.turns).toHaveLength(2)
+    expect(target.view.result.current.currentTurn).toBe(1)
+    expect(target.live.p1[0]?.name).toBe("Pikachu")
+    expect(target.live.p1[0]?.currentHp).toBe(100)
+    expect(target.live.p2[0]?.currentHp).toBe(90)
+
+    act(() => target.view.result.current.selectTurn(2))
+    target.sync()
+    expect(target.live.p1[0]?.currentHp).toBe(40)
+    expect(target.live.p2[0]?.currentHp).toBe(10)
+  })
+
+  test("restoreTimeline with an empty list falls back to a fresh Turn 1", () => {
+    const harness = setup([mon("Pikachu", 100)], [])
+    act(() => harness.view.result.current.addTurn())
+    harness.sync()
+
+    act(() => harness.view.result.current.restoreTimeline([]))
+    harness.sync()
+
+    expect(harness.view.result.current.turns).toHaveLength(1)
+    expect(harness.view.result.current.currentTurn).toBe(1)
+  })
 })

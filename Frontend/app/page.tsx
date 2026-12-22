@@ -1,13 +1,13 @@
 "use client"
 
-import { useEffect, useState } from "react"
-import { Pokemon, Teams, Box, TrainerInfo, Abilities, Items, Natures, PokemonMoves, PokemonTypes, PokemonStatuses } from "@/lib/utils/types.ts"
+import { useEffect, useRef, useState } from "react"
+import { Pokemon, Teams, Box, TrainerInfo, TurnData, TeamSnapshot, Abilities, Items, Natures, PokemonMoves, PokemonTypes, PokemonStatuses } from "@/lib/utils/types.ts"
 import { addPokemon, fetchBoxCount, loadSingleBox, resolveSingleBox, setAllBoxLevels } from "@/lib/api/boxes"
 import { levelBox, levelP2Bench, teamToBench, withLevel } from "@/lib/battle/levelCap"
 import { healPokemon, swapBenchSlots } from "@/lib/battle/battleReset"
 import { useLevelCap } from "@/lib/hooks/useLevelCap"
 import { MOVES_OPTIONS, ABILITY_OPTIONS, ITEMS_OPTIONS, NATURE_OPTIONS, TYPE_OPTIONS, STATUS_OPTIONS, MISC_VERSION } from "@/lib/api/misc"
-import { loadMyTeams, loadEnemyTeams, removeTeam, saveFullTeam } from "@/lib/api/teams"
+import { loadMyTeams, loadEnemyTeams, removeTeam, saveFullTeam, saveTeamSnapshot, fetchTeamSnapshot } from "@/lib/api/teams"
 import { isUnsavedP1Selection, readGuestPikachuRemoved, markGuestPikachuRemoved, shouldInjectGuestStarterPikachu } from "@/lib/utils/guestStarterPikachuGuards"
 import { GUEST_STARTER_PIKACHU_FIXTURE, hydrateAllMoves } from "@/lib/data/guestStarterPikachuFixture"
 import { ENEMY_PREVIEW_FIXTURE } from "@/lib/data/enemyPreviewFixture"
@@ -41,6 +41,15 @@ import { setCalcTypeChart } from "@/lib/api/runCalcs"
 // or from boxManager.p1Boxes/originalPokemon directly.
 const GUEST_PIKACHU_BOX_KEY = "guestStarterPikachu"
 
+// allMoves is the available-move list, rebuilt by useLiveMoveAvailability whenever a bench
+// Pokemon's list is replaced, so a saved snapshot leaves it empty for Player 1 rather than
+// storing a long list for every Pokemon on every turn.
+const snapshotTurnsForSave = (turns: TurnData[]): TurnData[] =>
+  turns.map((turn) => ({
+    ...turn,
+    player1Bench: turn.player1Bench.map((pokemon) => (pokemon ? { ...pokemon, allMoves: [] } : pokemon)),
+  }))
+
 export default function PokemonBattleSimulator() {
   const { isAuthenticated, isLoading } = useAuth0()
   const [isP1Loading, setIsP1Loading] = useState(true)
@@ -64,6 +73,10 @@ export default function PokemonBattleSimulator() {
   })
   const ui = useUIState()
   const turnHistory = useTurns(bench.player1Bench, bench.player2Bench, bench.setPlayer1Bench, bench.setPlayer2Bench)
+  const [isSavingTeam, setIsSavingTeam] = useState(false)
+  // Each team selection bumps this, so a snapshot that arrives after the user has already
+  // picked another team is ignored instead of overwriting the newer one.
+  const latestSnapshotRequest = useRef(0)
   useLiveMoveAvailability({
     bench: bench.player1Bench,
     setBench: bench.setPlayer1Bench,
@@ -309,6 +322,7 @@ export default function PokemonBattleSimulator() {
       if (team) {
         bench.player1Bench.forEach((_, index) => removePokemonFromBench(1, index))
         bench.setPlayer1Bench(team.slice(0, 6))
+        void restoreTeamSnapshot(teamName)
       }
     } else {
       if (teams.p2SelectedTeamIndex && teams.p2OriginalTeams[teams.p2SelectedTeamIndex]) {
@@ -337,15 +351,52 @@ export default function PokemonBattleSimulator() {
     }
   }
 
+  // A team saved before snapshots existed has none, so its timeline starts fresh at Turn 1.
+  const restoreTeamSnapshot = async (teamName: string) => {
+    const requestId = ++latestSnapshotRequest.current
+    let snapshot: TeamSnapshot | null
+    try {
+      snapshot = await fetchTeamSnapshot(teamName)
+    } catch (err) {
+      toast.error(`Couldn't load the turn snapshot for ${teamName}: ${err}`)
+      return
+    }
+    if (requestId !== latestSnapshotRequest.current) return
+    if (!snapshot) {
+      turnHistory.resetTurns()
+      return
+    }
+    const savedP2Team = snapshot.p2TeamName
+    if (savedP2Team && savedP2Team !== teams.p2SelectedTeamIndex && teams.p2OriginalTeams[savedP2Team]) {
+      handleTeamChange(2, savedP2Team)
+    }
+    turnHistory.restoreTimeline(snapshot.turns)
+  }
+
   const saveCurrentTeam = async () => {
-    const name = window.prompt("Enter a name for this team")
+    // "Example Pikachu Team" is only a display label, not a saved team, so it is never offered.
+    const currentName = isUnsavedP1Selection(teams.p1SelectedTeamIndex, teams.p1Teams) ? "" : teams.p1SelectedTeamIndex
+    const name = window.prompt("Enter a name for this team", currentName)
     if (!name) return
+    setIsSavingTeam(true)
     try {
       await saveFullTeam("1", name, bench.player1Bench)
       teams.setP1Teams(prev => ({ ...prev, [name]: bench.player1Bench }))
       teams.setP1SelectedTeamIndex(name)
     } catch (err) {
       toast.error(`Failed to save team: ${err}`)
+      setIsSavingTeam(false)
+      return
+    }
+    try {
+      await saveTeamSnapshot(name, {
+        turns: snapshotTurnsForSave(turnHistory.captureTimeline()),
+        p2TeamName: teams.p2SelectedTeamIndex || null,
+      })
+    } catch (err) {
+      toast.error(`Team saved, but its turn snapshot failed: ${err}`)
+    } finally {
+      setIsSavingTeam(false)
     }
   }
 
@@ -708,6 +759,7 @@ export default function PokemonBattleSimulator() {
                 restrictedMode={ui.restrictedMode}
                 onTeamChange={handleTeamChange}
                 onSaveTeam={saveCurrentTeam}
+                isSavingTeam={isSavingTeam}
                 onDeleteTeam={deleteP1Team}
                 onDragStart={bench.handleDragStart}
                 onDragOver={bench.handleDragOver}

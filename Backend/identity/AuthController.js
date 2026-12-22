@@ -1,5 +1,6 @@
 const BoxRepository = require('../boxes/BoxRepository');
 const TeamRepository = require('../teams/TeamRepository');
+const TeamSnapshotRepository = require('../teams/TeamSnapshotRepository');
 const logger = require('../infrastructure/logger/logger');
 const { AUTH_EVENTS } = require('../infrastructure/logger/events');
 
@@ -11,9 +12,10 @@ const migrate = async (req, res) => {
     return res.status(200).json({ message: 'No guest session to migrate', migrated: 0 });
   }
 
-  const [migratedBoxes, migratedTeams] = await Promise.all([
+  const [migratedBoxes, migratedTeams, migratedSnapshots] = await Promise.all([
     BoxRepository.reassignOwner(guestId, authUserId),
     TeamRepository.reassignOwner(guestId, authUserId),
+    TeamSnapshotRepository.reassignOwner(guestId, authUserId),
   ]);
 
   const isProduction = process.env.NODE_ENV === 'production';
@@ -31,6 +33,7 @@ const migrate = async (req, res) => {
     guestId,
     migratedBoxes,
     migratedTeams,
+    migratedSnapshots,
     totalMigrated: migrated,
   });
 
