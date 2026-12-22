@@ -129,6 +129,13 @@ export interface TurnData {
   player2Bench: (Pokemon | null)[]
 }
 
+// A saved team's turn timeline at the moment it was saved, plus the enemy team it was
+// played against, so loading the team can put both sides back where they were.
+export interface TeamSnapshot {
+  turns: TurnData[]
+  p2TeamName: string | null
+}
+
 export interface Box {
   [key: string]: Pokemon | null
 }

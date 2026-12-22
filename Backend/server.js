@@ -17,6 +17,7 @@ const jwtCheck = require('./identity/jwtCheck');
 const resolveIdentity = require('./identity/resolveIdentity');
 const redis = require('./infrastructure/redis/redisClient');
 const rateLimiter = require('./infrastructure/rateLimit/rateLimiter');
+const { jsonBodyParser } = require('./interfaces/routes/jsonBodyParser');
 
 // Fire the Redis connection attempt immediately, independent of Mongo, so rate
 // limiting is enforced as soon as possible. redisClient.sendCommand checks the
@@ -41,7 +42,7 @@ app.use(cors({
   credentials: true,
 }));
 app.use(cookieParser(process.env.GUEST_COOKIE_SECRET));
-app.use(express.json());
+app.use(jsonBodyParser);
 app.use(express.urlencoded({ extended: false }));
 app.use(rateLimiter.globalLimiter);
 

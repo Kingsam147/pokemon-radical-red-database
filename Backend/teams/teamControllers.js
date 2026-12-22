@@ -1,4 +1,5 @@
 const TeamRepository = require('./TeamRepository');
+const TeamSnapshotRepository = require('./TeamSnapshotRepository');
 const HydrationService = require('../pokemon/HydrationService');
 const logger = require('../infrastructure/logger/logger');
 const { USER_ACTION_EVENTS } = require('../infrastructure/logger/events');
@@ -92,6 +93,7 @@ const removeTeam = async (req, res) => {
 
     const teamName = req.params.teamName;
     const teams = await TeamRepository.removeTeam(player, userId, teamName);
+    if (player === 1) await TeamSnapshotRepository.deleteSnapshot(userId, teamName);
 
     logger.info(USER_ACTION_EVENTS.TEAM_DELETED, { userId, teamName, player });
     return res.status(200).json({
@@ -112,6 +114,7 @@ const removeAllTeams = async (req, res) => {
     if (player !== 1 && player !== 2)
       return res.status(400).json({ message: `player variable must be a 1 or 2 not ${player}` });
     await TeamRepository.removeAllTeams(player, userId);
+    if (player === 1) await TeamSnapshotRepository.deleteAllSnapshots(userId);
 
     logger.info(USER_ACTION_EVENTS.TEAM_CLEARED_ALL, { userId, player });
     return res.status(200).json({

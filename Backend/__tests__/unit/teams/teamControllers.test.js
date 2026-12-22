@@ -1,4 +1,5 @@
 jest.mock('../../../teams/TeamRepository');
+jest.mock('../../../teams/TeamSnapshotRepository');
 jest.mock('../../../infrastructure/logger/logger', () => ({ info: jest.fn() }));
 
 const TeamRepository = require('../../../teams/TeamRepository');

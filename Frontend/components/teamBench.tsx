@@ -71,6 +71,7 @@ type TeamBenchProps = {
   faintPokemon: (player: 1 | 2, slotIndex: number) => void;
   // Player 1 specific
   onSaveTeam?: () => void;
+  isSavingTeam?: boolean;
   onDeleteTeam?: () => void;
   // Player 2 specific
   trainerInfo?: TrainerInfo | null;
@@ -118,6 +119,7 @@ export default function TeamBench({
   updatePokemonLevel,
   faintPokemon,
   onSaveTeam,
+  isSavingTeam = false,
   onDeleteTeam,
   trainerInfo,
   onNavigate,
@@ -174,7 +176,7 @@ export default function TeamBench({
             </select>
             {isP1 ? (
               <>
-                <button type="button" onClick={onSaveTeam} className="team-bench-save-button" title="Save Team" aria-label="Save Team">
+                <button type="button" onClick={onSaveTeam} disabled={isSavingTeam} className="team-bench-save-button" title="Save Team" aria-label="Save Team">
                   <Save size={20} />
                 </button>
                 <button type="button" onClick={onDeleteTeam} className="team-bench-delete-button" title="Clear Team" aria-label="Clear Team">
