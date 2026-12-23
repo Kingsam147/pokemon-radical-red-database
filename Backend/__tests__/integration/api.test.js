@@ -155,6 +155,9 @@ describe('Express API — Team turn snapshot routes (integration)', () => {
   const SNAPSHOT_COOKIE = signGuestCookie('guest-snapshot-001');
 
   const turn = (turnNumber, player1Bench = [{ name: 'Pikachu', currentHp: 35 }]) => ({
+    id: `turn-${turnNumber}`,
+    parentId: turnNumber === 1 ? null : `turn-${turnNumber - 1}`,
+    branchId: 'main',
     turnNumber,
     action: turnNumber === 1 ? 'Battle Start' : `Turn ${turnNumber}`,
     player1Hp: 35,

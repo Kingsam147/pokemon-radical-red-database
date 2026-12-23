@@ -26,7 +26,7 @@ afterEach(async () => {
 
 const snapshotWith = (action, p2TeamName = null) =>
   new TeamSnapshotEntity(
-    [{ turnNumber: 1, action, player1Hp: 1, player2Hp: 1, player1Bench: [], player2Bench: [] }],
+    [{ id: 'turn-1', parentId: null, branchId: 'main', turnNumber: 1, action, player1Hp: 1, player2Hp: 1, player1Bench: [], player2Bench: [] }],
     p2TeamName,
   );
 
@@ -41,6 +41,24 @@ describe('TeamSnapshotRepository', () => {
     expect(actionOf(found)).toBe('second');
     expect(found.toJSON().p2TeamName).toBe('Brock');
     expect(await client.db('test').collection('teamTurnSnapshots').countDocuments()).toBe(1);
+  });
+
+  test('a snapshot saved before branching loads as a main-branch chain', async () => {
+    await client.db('test').collection('teamTurnSnapshots').insertOne({
+      userId: 'user-1',
+      teamName: 'Legacy',
+      turnsJson: JSON.stringify([
+        { turnNumber: 1, action: 'Battle Start', player1Hp: 1, player2Hp: 1, player1Bench: [], player2Bench: [] },
+        { turnNumber: 2, action: 'Turn 2', player1Hp: 1, player2Hp: 1, player1Bench: [], player2Bench: [] },
+      ]),
+      p2TeamName: null,
+    });
+
+    const turns = (await TeamSnapshotRepository.findSnapshot('user-1', 'Legacy')).toJSON().turns;
+    expect(turns.map((turn) => [turn.id, turn.parentId, turn.branchId])).toEqual([
+      ['turn-1', null, 'main'],
+      ['turn-2', 'turn-1', 'main'],
+    ]);
   });
 
   test("a user never sees another user's snapshot for the same team name", async () => {

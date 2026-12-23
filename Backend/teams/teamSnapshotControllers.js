@@ -12,6 +12,9 @@ const paramsSchema = z.object({
 const benchSchema = z.array(z.record(z.string(), z.unknown()).nullable()).max(6);
 
 const turnSchema = z.strictObject({
+  id: z.string().min(1).max(64),
+  parentId: z.string().min(1).max(64).nullable(),
+  branchId: z.string().min(1).max(64),
   turnNumber: z.number().int().positive(),
   action: z.string().max(64),
   player1Hp: z.number(),

@@ -6,6 +6,9 @@ const {
 } = require('../../../teams/TeamSnapshotEntity');
 
 const makeTurn = (turnNumber, overrides = {}) => ({
+  id: `turn-${turnNumber}`,
+  parentId: turnNumber === 1 ? null : `turn-${turnNumber - 1}`,
+  branchId: 'main',
   turnNumber,
   action: turnNumber === 1 ? 'Battle Start' : `Turn ${turnNumber}`,
   player1Hp: 100,
@@ -14,6 +17,8 @@ const makeTurn = (turnNumber, overrides = {}) => ({
   player2Bench: [{ name: 'Onix', currentHp: 80 }],
   ...overrides,
 });
+
+const chain = (length) => Array.from({ length }, (_, index) => makeTurn(index + 1));
 
 describe('TeamSnapshotEntity', () => {
   test('round-trips through its stored form without losing turn data', () => {
@@ -36,14 +41,54 @@ describe('TeamSnapshotEntity', () => {
     expect(() => new TeamSnapshotEntity([], null)).toThrow(InvalidSnapshotError);
   });
 
-  test(`rejects more than ${MAX_TURNS} turns`, () => {
-    const turns = Array.from({ length: MAX_TURNS + 1 }, (_, index) => makeTurn(index + 1));
-    expect(() => new TeamSnapshotEntity(turns, null)).toThrow(`at most ${MAX_TURNS} turns`);
+  test(`counts every branch toward the ${MAX_TURNS}-turn cap`, () => {
+    expect(() => new TeamSnapshotEntity(chain(MAX_TURNS + 1), null)).toThrow(`at most ${MAX_TURNS} turns`);
   });
 
-  test('rejects turns that skip or reorder numbers', () => {
-    expect(() => new TeamSnapshotEntity([makeTurn(1), makeTurn(3)], null)).toThrow('in order');
-    expect(() => new TeamSnapshotEntity([makeTurn(2), makeTurn(1)], null)).toThrow('in order');
+  test('accepts branches, including a branch off a branch', () => {
+    const turns = [
+      ...chain(3),
+      makeTurn(3, { id: 'a-3', parentId: 'turn-2', branchId: 'A' }),
+      makeTurn(4, { id: 'a-4', parentId: 'a-3', branchId: 'A' }),
+      makeTurn(5, { id: 'a1-5', parentId: 'a-4', branchId: 'A1' }),
+    ];
+    expect(new TeamSnapshotEntity(turns, null).turnCount).toBe(6);
+  });
+
+  test('rejects a tree whose first turn is not a parentless Turn 1', () => {
+    expect(() => new TeamSnapshotEntity([makeTurn(2, { parentId: null })], null)).toThrow('Turn 1');
+    expect(() => new TeamSnapshotEntity([makeTurn(1, { parentId: 'turn-0' })], null)).toThrow('Turn 1');
+  });
+
+  test('rejects a turn whose parent is missing or comes later in the list', () => {
+    expect(() => new TeamSnapshotEntity([makeTurn(1), makeTurn(2, { parentId: 'ghost' })], null))
+      .toThrow('earlier turn');
+    const reordered = [makeTurn(1), makeTurn(3), makeTurn(2)];
+    expect(() => new TeamSnapshotEntity(reordered, null)).toThrow('earlier turn');
+  });
+
+  test('rejects a turn not numbered one after its parent', () => {
+    expect(() => new TeamSnapshotEntity([makeTurn(1), makeTurn(3, { parentId: 'turn-1' })], null))
+      .toThrow('one after its parent');
+  });
+
+  test('rejects duplicate ids and two next turns in the same row', () => {
+    expect(() => new TeamSnapshotEntity([makeTurn(1), makeTurn(2, { id: 'turn-1' })], null)).toThrow('used twice');
+    const forked = [makeTurn(1), makeTurn(2), makeTurn(2, { id: 'other' })];
+    expect(() => new TeamSnapshotEntity(forked, null)).toThrow('two next turns');
+  });
+
+  test('upgrades a snapshot saved before branching into a main-branch chain', () => {
+    const legacy = [1, 2, 3].map((turnNumber) => {
+      const turn = makeTurn(turnNumber);
+      delete turn.id;
+      delete turn.parentId;
+      delete turn.branchId;
+      return turn;
+    });
+    const loaded = TeamSnapshotEntity.fromStoredDoc({ turnsJson: JSON.stringify(legacy), p2TeamName: null });
+
+    expect(loaded.toJSON().turns).toEqual(chain(3));
   });
 
   test('rejects a snapshot whose serialized turns exceed the byte cap', () => {
