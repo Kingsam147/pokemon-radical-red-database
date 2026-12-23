@@ -729,9 +729,11 @@ export default function PokemonBattleSimulator() {
           />
           <TurnEditor
             turns={turnHistory.turns}
-            currentTurn={turnHistory.currentTurn}
+            currentTurnId={turnHistory.currentTurnId}
             onSelectTurn={turnHistory.selectTurn}
             onAddTurn={turnHistory.addTurn}
+            onBranchTurn={turnHistory.branchTurn}
+            onRemoveTurn={turnHistory.removeTurn}
             healTeam={healTeam}
           />
 

@@ -14,6 +14,9 @@ const mockRes = () => {
 };
 
 const validTurn = {
+  id: 'turn-1',
+  parentId: null,
+  branchId: 'main',
   turnNumber: 1,
   action: 'Battle Start',
   player1Hp: 100,
@@ -61,10 +64,36 @@ describe('teamSnapshotControllers.saveTeamSnapshot', () => {
     expect(res.status).toHaveBeenCalledWith(400);
   });
 
-  test('maps a domain rule violation (out-of-order turns) to 400', async () => {
+  test('refuses a turn without a tree id', async () => {
+    const withoutId = { ...validTurn };
+    delete withoutId.id;
+    const res = await save({ player: '1', teamName: 'Main' }, { turns: [withoutId], p2TeamName: null });
+    expect(res.status).toHaveBeenCalledWith(400);
+  });
+
+  test('maps a domain rule violation (root not Turn 1) to 400', async () => {
     const res = await save(
       { player: '1', teamName: 'Main' },
       { turns: [{ ...validTurn, turnNumber: 2 }], p2TeamName: null },
+    );
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(TeamSnapshotRepository.saveSnapshot).not.toHaveBeenCalled();
+  });
+
+  test('accepts a branched tree', async () => {
+    const turns = [
+      validTurn,
+      { ...validTurn, id: 'turn-2', parentId: 'turn-1', turnNumber: 2, action: 'Turn 2' },
+      { ...validTurn, id: 'a-2', parentId: 'turn-1', branchId: 'A', turnNumber: 2, action: 'Turn 2' },
+    ];
+    const res = await save({ player: '1', teamName: 'Main' }, { turns, p2TeamName: null });
+    expect(res.status).toHaveBeenCalledWith(200);
+  });
+
+  test('maps an out-of-order tree to 400', async () => {
+    const res = await save(
+      { player: '1', teamName: 'Main' },
+      { turns: [{ ...validTurn, id: 'turn-2', parentId: 'turn-1', turnNumber: 2 }], p2TeamName: null },
     );
     expect(res.status).toHaveBeenCalledWith(400);
     expect(TeamSnapshotRepository.saveSnapshot).not.toHaveBeenCalled();

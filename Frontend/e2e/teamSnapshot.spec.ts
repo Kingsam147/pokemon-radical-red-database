@@ -1,7 +1,7 @@
 import { test, expect, Page } from '@playwright/test';
 
 type SavedSnapshot = {
-  turns: { turnNumber: number; player1Bench: ({ name: string; allMoves: unknown[] } | null)[] }[];
+  turns: { id: string; parentId: string | null; branchId: string; turnNumber: number; player1Bench: ({ name: string; allMoves: unknown[] } | null)[] }[];
   p2TeamName: string | null;
 };
 
@@ -139,5 +139,73 @@ test.describe('Saving a team also saves its turn snapshot', () => {
     await page.getByLabel('Select Team 1').selectOption('Alpha');
 
     await expect(turnTabs(page)).toHaveCount(1);
+  });
+});
+
+const allTurnTabs = (page: Page) => page.getByRole('tab', { name: /^Turn \d+[A-Za-z0-9]*$/ });
+
+test.describe('Branching and removing turns', () => {
+  test('Branch Turn starts a new row from the selected turn and selects it', async ({ page }) => {
+    await stubGuestRoutes(page);
+    await stubSnapshotRoutes(page);
+    await loadPageWithStarter(page);
+
+    await page.getByRole('button', { name: 'Add Turn' }).click();
+    await page.getByRole('tab', { name: 'Turn 1', exact: true }).click();
+    await page.getByRole('button', { name: 'Branch Turn' }).click();
+
+    await expect(page.getByRole('tab', { name: 'Turn 2A' })).toHaveAttribute('aria-selected', 'true');
+    await expect(turnTabs(page)).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Add Turn' }).click();
+    await expect(page.getByRole('tab', { name: 'Turn 3A' })).toHaveAttribute('aria-selected', 'true');
+    await expect(turnTabs(page)).toHaveCount(2);
+  });
+
+  test('right-click offers branching and removes a turn with everything after it', async ({ page }) => {
+    await stubGuestRoutes(page);
+    await stubSnapshotRoutes(page);
+    await loadPageWithStarter(page);
+
+    await page.getByRole('button', { name: 'Add Turn' }).click();
+    await page.getByRole('button', { name: 'Add Turn' }).click();
+    await page.getByRole('tab', { name: 'Turn 2', exact: true }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Branch from here' }).click();
+    await expect(page.getByRole('tab', { name: 'Turn 3A' })).toHaveAttribute('aria-selected', 'true');
+    await expect(allTurnTabs(page)).toHaveCount(4);
+
+    await page.getByRole('tab', { name: 'Turn 2', exact: true }).click({ button: 'right' });
+    await page.getByRole('menuitem', { name: 'Remove turn' }).click();
+
+    await expect(allTurnTabs(page)).toHaveCount(1);
+    await expect(page.getByRole('tab', { name: 'Turn 1', exact: true })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('Turn 1 cannot be removed', async ({ page }) => {
+    await stubGuestRoutes(page);
+    await stubSnapshotRoutes(page);
+    await loadPageWithStarter(page);
+
+    await page.getByRole('tab', { name: 'Turn 1', exact: true }).click({ button: 'right' });
+    await expect(page.getByRole('menuitem', { name: 'Remove turn' })).toHaveAttribute('aria-disabled', 'true');
+  });
+
+  test('a saved team keeps its branches and restores them', async ({ page }) => {
+    await stubGuestRoutes(page);
+    const saved = await stubSnapshotRoutes(page);
+    await loadPageWithStarter(page);
+
+    await page.getByRole('button', { name: 'Add Turn' }).click();
+    await page.getByRole('button', { name: 'Branch Turn' }).click();
+    await saveTeamAs(page, 'Alpha');
+    await expect.poll(() => saved.get('Alpha')?.turns.map((turn) => turn.branchId)).toEqual(['main', 'main', 'A']);
+
+    await page.getByRole('button', { name: 'Add Turn' }).click();
+    await saveTeamAs(page, 'Beta');
+    await page.getByLabel('Select Team 1').selectOption('Alpha');
+
+    await expect(allTurnTabs(page)).toHaveCount(3);
+    await expect(page.getByRole('tab', { name: 'Turn 3A' })).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Turn 1', exact: true })).toHaveAttribute('aria-selected', 'true');
   });
 });

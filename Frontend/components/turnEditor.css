@@ -1,32 +1,87 @@
 @reference "../app/globals.css";
 
 .turn-editor-header {
-  @apply flex flex-row items-center justify-between;
+  --turn-editor-gap: 0.5rem;
+  @apply flex flex-row flex-wrap items-center justify-between;
+  gap: var(--turn-editor-gap);
+}
+
+.turn-editor-actions {
+  @apply flex flex-row flex-wrap items-center;
+  gap: var(--turn-editor-gap);
 }
 
 .turn-editor-heal-button {
   @apply cursor-pointer border-emerald-500 text-emerald-700 hover:bg-emerald-50;
 }
 
+.turn-editor-branch-button {
+  @apply cursor-pointer transition-colors duration-200;
+}
+
 .turn-editor-add-button {
   @apply cursor-pointer border border-primary transition-colors duration-200 hover:bg-white hover:text-primary;
 }
 
-.turn-editor-tabs-list {
-  @apply relative flex w-full;
+.turn-editor-scroll {
+  @apply w-full overflow-x-auto;
+}
+
+/* One column for the row labels, then one column per turn number, so a branch's first
+   turn lines up just right of the turn it split from. */
+.turn-editor-grid {
+  --turn-editor-label-width: 4.5rem;
+  --turn-editor-tab-min-width: 5.5rem;
+  --turn-editor-row-height: 2.25rem;
+  --turn-editor-indent: 0.75rem;
+  --turn-editor-connector-width: 0.125rem;
+  --turn-editor-cell-gap: 0.25rem;
+  display: grid;
+  grid-template-columns: var(--turn-editor-label-width) repeat(var(--turn-editor-columns), minmax(var(--turn-editor-tab-min-width), 1fr));
+  grid-auto-rows: var(--turn-editor-row-height);
+  gap: var(--turn-editor-cell-gap);
+  @apply h-auto w-full min-w-max items-stretch justify-stretch;
+}
+
+.turn-editor-row-label {
+  @apply flex items-center truncate text-xs font-semibold uppercase tracking-wide text-muted-foreground;
 }
 
 .turn-editor-tab-trigger {
-  @apply relative z-10 flex-1 min-w-0 cursor-pointer hover:bg-white hover:text-black;
+  @apply h-full min-w-0 cursor-pointer bg-background/40 text-muted-foreground hover:bg-background hover:text-foreground;
+  transition: background-color 200ms ease, color 200ms ease, box-shadow 200ms ease;
 }
 
-/* The sliding indicator is the only selection highlight, so the default per-tab
-   active background from ui/tabs.tsx is neutralised (scoped, higher specificity). */
-.turn-editor-tabs-list [data-slot="tabs-trigger"][data-state="active"] {
-  @apply bg-transparent shadow-none;
+/* The right-click menu trigger writes its own data-state onto the tab, so selection is
+   styled from aria-selected, which only the tab list controls. */
+.turn-editor-grid .turn-editor-tab-trigger[aria-selected="true"] {
+  @apply bg-background font-semibold text-foreground shadow-sm ring-1 ring-primary/40;
 }
 
-.turn-editor-tab-indicator {
-  @apply pointer-events-none absolute top-[3px] bottom-[3px] left-[3px] rounded-md bg-background shadow-sm;
-  transition: transform 220ms cubic-bezier(0.4, 0, 0.2, 1), width 220ms cubic-bezier(0.4, 0, 0.2, 1);
+/* An elbow from the middle of the parent turn's column, down from the row above and
+   right into the branch's first turn. */
+.turn-editor-connector {
+  @apply pointer-events-none self-start justify-self-end rounded-bl-md border-muted-foreground/50;
+  width: 50%;
+  height: calc(50% + var(--turn-editor-cell-gap));
+  margin-top: calc(-1 * var(--turn-editor-cell-gap));
+  border-left-width: var(--turn-editor-connector-width);
+  border-bottom-width: var(--turn-editor-connector-width);
+  border-left-style: solid;
+  border-bottom-style: solid;
+}
+
+.turn-editor-menu-icon {
+  @apply size-4;
+}
+
+@media (max-width: 767px) {
+  .turn-editor-grid {
+    --turn-editor-label-width: 3rem;
+    --turn-editor-tab-min-width: 4.75rem;
+  }
+
+  .turn-editor-actions {
+    @apply w-full;
+  }
 }

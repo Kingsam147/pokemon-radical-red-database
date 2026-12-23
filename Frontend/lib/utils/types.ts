@@ -120,7 +120,12 @@ export function createPokemon(
   
 }
 
+// Turns form a tree: Turn 1 has no parent, every other turn follows parentId, and turns
+// sharing a branchId ("main", "A", "A1", ...) are drawn as one timeline row.
 export interface TurnData {
+  id: string
+  parentId: string | null
+  branchId: string
   turnNumber: number
   player1Hp: number
   player2Hp: number
