@@ -55,15 +55,15 @@ export default function TurnEditor({ turns, currentTurnId, onSelectTurn, onAddTu
     return (
         <Card>
             <CardHeader className="turn-editor-header">
-                <CardTitle>Turn History</CardTitle>
+                <CardTitle className="turn-editor-title">Turn History</CardTitle>
+                <Button
+                    onClick={() => healTeam()}
+                    variant="outline"
+                    className="turn-editor-heal-button"
+                >
+                    Heal All Pokemon
+                </Button>
                 <div className="turn-editor-actions">
-                    <Button
-                        onClick={() => healTeam()}
-                        variant="outline"
-                        className="turn-editor-heal-button"
-                    >
-                        Heal All Pokemon
-                    </Button>
                     <Button
                         onClick={() => onBranchTurn(currentTurnId)}
                         variant="outline"

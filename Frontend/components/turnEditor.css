@@ -1,18 +1,26 @@
 @reference "../app/globals.css";
 
+/* Three columns with equal sides keep the heal button centred on the card no matter how
+   wide the title or the right-hand buttons are. */
 .turn-editor-header {
   --turn-editor-gap: 0.5rem;
-  @apply flex flex-row flex-wrap items-center justify-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  @apply items-center;
   gap: var(--turn-editor-gap);
 }
 
+.turn-editor-title {
+  @apply justify-self-start;
+}
+
 .turn-editor-actions {
-  @apply flex flex-row flex-wrap items-center;
+  @apply flex flex-row flex-wrap items-center justify-self-end;
   gap: var(--turn-editor-gap);
 }
 
 .turn-editor-heal-button {
-  @apply cursor-pointer border-emerald-500 text-emerald-700 hover:bg-emerald-50;
+  @apply cursor-pointer justify-self-center border-emerald-500 text-emerald-700 hover:bg-emerald-50;
 }
 
 .turn-editor-branch-button {
@@ -81,7 +89,11 @@
     --turn-editor-tab-min-width: 4.75rem;
   }
 
+  .turn-editor-header {
+    grid-template-columns: 1fr;
+  }
+
   .turn-editor-actions {
-    @apply w-full;
+    @apply justify-self-center justify-center;
   }
 }
