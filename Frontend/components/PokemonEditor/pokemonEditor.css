@@ -5,7 +5,7 @@
   @apply relative overflow-hidden border-2 flex flex-col transition-all duration-300;
 }
 .pokemon-editor-card-doubles {
-  @apply h-[760px];
+  @apply h-[810px];
 }
 .pokemon-editor-card-singles {
   @apply h-auto;

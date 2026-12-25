@@ -416,3 +416,27 @@ describe("PokemonEditor AI role and role-score pills", () => {
     expect(screen.queryByRole("button", { name: "Singles Role Scores" })).toBeNull()
   })
 })
+
+describe("PokemonEditor switch-prediction pills", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  test("only your own (player 1) cards show the two switch-prediction pills, in both modes", () => {
+    renderEditor(1)
+    expect(screen.getByRole("button", { name: "Possible if AI expects me to switch" }).className).toContain("reminder-pill-red")
+    expect(screen.getByRole("button", { name: "When AI expects me to switch" })).toBeTruthy()
+    cleanup()
+    renderEditor(1, undefined, GUEST_STARTER_PIKACHU_FIXTURE, [], { battleMode: "doubles" })
+    expect(screen.getByRole("button", { name: "When AI expects me to switch" })).toBeTruthy()
+    cleanup()
+    renderEditor(2, 5)
+    expect(screen.queryByRole("button", { name: "When AI expects me to switch" })).toBeNull()
+  })
+
+  test("each pill lists its own bullets on focus", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    renderEditor(1)
+    act(() => screen.getByRole("button", { name: "Possible if AI expects me to switch" }).focus())
+    expect(screen.getAllByText("Penalizes Sucker Punch").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Last Resort before it can work")).toBeNull()
+  })
+})

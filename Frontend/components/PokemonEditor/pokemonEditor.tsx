@@ -12,6 +12,7 @@ import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSigna
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
 import WatchOutReminder from "@/components/PokemonEditor/watchOutReminder";
 import ReminderPill from "@/components/PokemonEditor/reminderPill";
+import SwitchPredictionReminders from "@/components/PokemonEditor/switchPredictionReminders";
 import { ListOrdered, Shield, Swords } from "lucide-react";
 import {
     RoleContext, RoleScoreLine, assignDoublesRole, assignSinglesRole, doublesDamageScoreLines,
@@ -551,7 +552,13 @@ export default function PokemonEditor({
                         ))}
                     </div>
                 </div>
-                : <p></p>
+                : (
+                    <div className="pokemon-editor-card-header">
+                        <div className="pokemon-editor-reminder-row">
+                            <SwitchPredictionReminders />
+                        </div>
+                    </div>
+                )
             }
             <div className={isDoubles ? "pokemon-editor-scroll-wrapper-doubles" : ""}>
                 <CardContent className="p-4">
