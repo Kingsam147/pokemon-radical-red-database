@@ -83,6 +83,8 @@ const DOUBLES_ACTIVE_SLOTS = [0, 1]
 
 const BOOSTED_STAT_CLASS = "pokemon-editor-final-stat-boosted"
 
+type HpAdjustDirection = "decrease" | "increase"
+
 type BattleStatName = "Atk" | "Def" | "SpA" | "SpD" | "Spe"
 
 // A Final stat with every active item / ability / status multiplier applied. A status
@@ -208,6 +210,22 @@ export default function PokemonEditor({
         if (!pokemon) return;
         const percent = Math.max(0, Math.min(Number(text) || 0, 100));
         updatePokemonHp(player, slotIndex, Math.round((percent / 100) * pokemon.maxHp));
+    };
+
+    // Adds or removes a percent of max HP. Reaching 0 HP faints the Pokemon; healing a
+    // fainted one brings it back as Healthy. Any other status is left alone.
+    const [hpAdjust, setHpAdjust] = useState<{ direction: HpAdjustDirection, amount: string }>({ direction: "decrease", amount: "" });
+    const applyHpAdjust = () => {
+        if (!pokemon) return;
+        const percent = Math.max(0, Math.min(Number(hpAdjust.amount) || 0, 100));
+        if (percent === 0) return;
+        const change = Math.round((percent / 100) * pokemon.maxHp);
+        const signedChange = hpAdjust.direction === "increase" ? change : -change;
+        const newHp = Math.max(0, Math.min(pokemon.currentHp + signedChange, pokemon.maxHp));
+        updatePokemonHp(player, slotIndex, newHp);
+        const isFainted = pokemon.status.name === "Fainted";
+        if (newHp === 0 && !isFainted) updatePokemonStatus(player, slotIndex, "Fainted");
+        if (newHp > 0 && isFainted) updatePokemonStatus(player, slotIndex, "Healthy");
     };
     const [typeInteractions, setTypeInteractions] = useState({
         "immunities": [],
@@ -585,6 +603,16 @@ export default function PokemonEditor({
                                     <span className="pokemon-editor-hp-max-label">/ {pokemon.maxHp}</span>
                                 </div>
 
+                                <div className="pokemon-editor-hp-percent-column">
+                                <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    title={pokemon.status.name === "Fainted" ? "Restore this Pokemon from fainted" : "Faint this Pokemon"}
+                                    className="pokemon-editor-faint-button"
+                                    onClick={() => faintPokemon(player, slotIndex)}
+                                >
+                                    {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
+                                </Button>
                                 <div className="pokemon-editor-hp-percent-section">
                                     <label htmlFor={`hp-percent-${player}-${slotIndex}`} className="sr-only">HP Percentage</label>
                                     <Input
@@ -605,15 +633,44 @@ export default function PokemonEditor({
                                         className="pokemon-editor-hp-percent-input"
                                     />
                                     <span className="pokemon-editor-hp-percent-label">%</span>
-                                    <Button
-                                        size="sm"
-                                        variant="destructive"
-                                        title={pokemon.status.name === "Fainted" ? "Restore this Pokemon from fainted" : "Faint this Pokemon"}
-                                        className="pokemon-editor-faint-button"
-                                        onClick={() => faintPokemon(player, slotIndex)}
-                                    >
-                                        {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
-                                    </Button>
+                                    <div className="pokemon-editor-hp-adjust">
+                                        <select
+                                            aria-label="HP adjust direction"
+                                            title="Increase or decrease HP"
+                                            value={hpAdjust.direction}
+                                            onChange={(event) => setHpAdjust({ ...hpAdjust, direction: event.target.value as HpAdjustDirection })}
+                                            className="pokemon-editor-hp-adjust-direction"
+                                        >
+                                            <option value="decrease">−</option>
+                                            <option value="increase">+</option>
+                                        </select>
+                                        <Input
+                                            type="number"
+                                            aria-label="HP adjust percent"
+                                            title="Percent of max HP to add or remove"
+                                            placeholder="%"
+                                            min={0}
+                                            max={100}
+                                            step="any"
+                                            value={hpAdjust.amount}
+                                            onChange={(event) => setHpAdjust({ ...hpAdjust, amount: event.target.value })}
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter") applyHpAdjust();
+                                            }}
+                                            className="pokemon-editor-hp-adjust-input"
+                                        />
+                                        <span className="pokemon-editor-hp-percent-label">%</span>
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            title="Apply the HP change"
+                                            className="pokemon-editor-hp-adjust-apply"
+                                            onClick={applyHpAdjust}
+                                        >
+                                            Apply
+                                        </Button>
+                                    </div>
+                                </div>
                                 </div>
                             </div>
 

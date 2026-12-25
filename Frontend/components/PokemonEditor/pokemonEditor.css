@@ -199,8 +199,23 @@
 .pokemon-editor-hp-max-label {
   @apply text-muted-foreground font-bold;
 }
+.pokemon-editor-hp-percent-column {
+  @apply flex flex-col items-start gap-1;
+}
 .pokemon-editor-hp-percent-section {
+  @apply flex flex-wrap items-center gap-1;
+}
+.pokemon-editor-hp-adjust {
   @apply flex items-center gap-1;
+}
+.pokemon-editor-hp-adjust-direction {
+  @apply h-6 rounded-md border border-slate-300 bg-background px-1 text-xs font-bold cursor-pointer transition-colors duration-200 hover:bg-muted;
+}
+.pokemon-editor-hp-adjust-input {
+  @apply h-6 w-12 px-1 py-0 text-center border-slate-300;
+}
+.pokemon-editor-hp-adjust-apply {
+  @apply h-6 px-2 text-[10px] font-bold cursor-pointer transition-all duration-200;
 }
 .pokemon-editor-hp-percent-input {
   @apply h-6 w-13 px-1 py-0 text-center border-slate-300;

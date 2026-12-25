@@ -254,3 +254,66 @@ describe("PokemonEditor watch-out reminder", () => {
     for (const reminder of reminders) expect(screen.getAllByText(reminder).length).toBeGreaterThan(0)
   })
 })
+
+describe("PokemonEditor HP adjust", () => {
+  const withHp = (currentHp: number, statusName = "Healthy"): Pokemon =>
+    ({ ...GUEST_STARTER_PIKACHU_FIXTURE, maxHp: 200, currentHp, status: { name: statusName, description: [] } })
+
+  const setup = (pokemon: Pokemon) => {
+    const updatePokemonHp = vi.fn()
+    const updatePokemonStatus = vi.fn()
+    renderEditor(1, undefined, pokemon, [], { updatePokemonHp, updatePokemonStatus })
+    return { updatePokemonHp, updatePokemonStatus }
+  }
+
+  const enterPercent = (direction: "increase" | "decrease", amount: string) => {
+    fireEvent.change(screen.getByLabelText("HP adjust direction"), { target: { value: direction } })
+    fireEvent.change(screen.getByLabelText("HP adjust percent"), { target: { value: amount } })
+  }
+
+  test("removing 25% takes a quarter of max HP off the current HP", () => {
+    const calls = setup(withHp(150))
+    enterPercent("decrease", "25")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 100)
+    expect(calls.updatePokemonStatus).not.toHaveBeenCalled()
+  })
+
+  test("healing never goes past max HP", () => {
+    const calls = setup(withHp(180))
+    enterPercent("increase", "50")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 200)
+  })
+
+  test("dropping to 0 HP faints the Pokemon", () => {
+    const calls = setup(withHp(30))
+    enterPercent("decrease", "25")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 0)
+    expect(calls.updatePokemonStatus).toHaveBeenCalledWith(1, 0, "Fainted")
+  })
+
+  test("healing a fainted Pokemon brings it back as Healthy", () => {
+    const calls = setup(withHp(0, "Fainted"))
+    enterPercent("increase", "6.25")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 13)
+    expect(calls.updatePokemonStatus).toHaveBeenCalledWith(1, 0, "Healthy")
+  })
+
+  test("pressing Enter in the percent box applies the change", () => {
+    const calls = setup(withHp(200))
+    enterPercent("decrease", "10")
+    fireEvent.keyDown(screen.getByLabelText("HP adjust percent"), { key: "Enter" })
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 180)
+  })
+
+  test("the Faint button sits above the HP percent box", () => {
+    setup(withHp(200))
+    const faint = screen.getByRole("button", { name: "Faint" })
+    const percent = screen.getByLabelText("HP Percentage")
+    expect(faint.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(faint.parentElement?.className).toBe("pokemon-editor-hp-percent-column")
+  })
+})
