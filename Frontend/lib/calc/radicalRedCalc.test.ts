@@ -635,6 +635,41 @@ describe('koChance (floor(maxRoll * 0.96) single-roll KO)', () => {
   });
 });
 
+describe('averageDamage and averageKO (floor(maxRoll * 0.93) from current HP)', () => {
+  test('the average is 93% of the max roll, rounded down', () => {
+    const result = calculateAtHp(274);
+    expect(result.averageDamage).toBe(Math.floor(Math.max(...result.damage) * 0.93));
+  });
+
+  test('hits to KO are counted from the remaining HP, not full HP', () => {
+    const average = calculateAtHp(274).averageDamage ?? 0;
+    expect(calculateAtHp(average).averageKO?.n).toBe(1);
+    expect(calculateAtHp(average + 1).averageKO?.n).toBe(2);
+  });
+
+  test('a hit the 0.96 switch-in roll KOs can still need two at the average', () => {
+    const result = calculateAtHp(274);
+    const between = Math.floor(Math.max(...result.damage) * 0.95);
+    const atBetween = calculateAtHp(between);
+    expect(atBetween.koChance?.n).toBe(1);
+    expect(atBetween.averageKO?.n).toBe(2);
+  });
+
+  test('Leftovers recovery between hits can add a hit', () => {
+    const average = calculateAtHp(274).averageDamage ?? 0;
+    const twoHitsExactly = average * 2;
+    expect(calculateAtHp(twoHitsExactly).averageKO?.n).toBe(2);
+    expect(calculateAtHp(twoHitsExactly, { defender: { item: 'Leftovers' } }).averageKO?.n).toBe(3);
+  });
+
+  test('entry hazards do not count, since the target is already on the field', () => {
+    const average = calculateAtHp(274).averageDamage ?? 0;
+    const withStealthRock = calculateAtHp(average + 1, { field: { gameType: 'Singles', defenderSide: { isSR: true } } });
+    expect(withStealthRock.averageKO?.n).toBe(2);
+    expect(withStealthRock.koChance?.text).toContain('Stealth Rock');
+  });
+});
+
 describe("Radical Red abilities that read the type chart", () => {
   const typeChart = { Grass: { Fire: 2, Ground: 0.5 }, Ice: { Fire: 2, Ground: 2 }, Steel: { Ground: 2 }, Water: { Ground: 1 } }
   const fatalPrecisionFlamethrower: CalcInput = {

@@ -4,10 +4,16 @@ import type { ComponentProps } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { GUEST_STARTER_PIKACHU_FIXTURE } from "@/lib/data/guestStarterPikachuFixture"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
+import { runAllCalcs } from "@/lib/api/runCalcs"
 import type { Pokemon, PokemonMove } from "@/lib/utils/types"
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => ({ isAuthenticated: false }) }))
-vi.mock("@/lib/api/runCalcs", () => ({ runCalc: vi.fn(), runAllCalcs: vi.fn(), resolveDefenderSlot: () => 0 }))
+vi.mock("@/lib/api/runCalcs", () => ({
+  runCalc: vi.fn(),
+  runAllCalcs: vi.fn(),
+  resolveDefenderSlot: () => 0,
+  markerResultKey: (player: number, slotIndex: number, moveIndex: number, opposingSlot: number) => `p${player}-${slotIndex}-move${moveIndex}-vs${opposingSlot}`,
+}))
 vi.mock("@/lib/api/misc", () => ({ fetchTypeInteractions: () => new Promise(() => {}) }))
 vi.mock("@/lib/api/session", () => ({ activateSession: vi.fn(), patchSession: vi.fn(), saveSession: vi.fn() }))
 
@@ -315,5 +321,53 @@ describe("PokemonEditor HP adjust", () => {
     const percent = screen.getByLabelText("HP Percentage")
     expect(faint.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(faint.parentElement?.className).toBe("pokemon-editor-hp-percent-column")
+  })
+})
+
+describe("PokemonEditor KO markers", () => {
+  const move = (name: string, target = "normal"): PokemonMove => ({ name, type: "Normal", category: "Physical", basePower: 80, target })
+  const result = (averageDamage: number, hits: number) =>
+    ({ range: ["10%", "20%"], damage: [averageDamage + 5], description: "", averageDamage, averageKO: { n: hits, guaranteed: true, text: "" } })
+  const attacker = (moveset: PokemonMove[]): Pokemon => ({ ...GUEST_STARTER_PIKACHU_FIXTURE, moveset })
+
+  // runAllCalcs is mocked: hand each call's setDamageResults the results it would store.
+  const resultsFor = (results: Record<string, ReturnType<typeof result>>) => {
+    vi.mocked(runAllCalcs).mockImplementation(async (...args: unknown[]) => {
+      const setDamageResults = args[12] as (update: (previous: object) => object) => void
+      act(() => setDamageResults((previous) => ({ ...previous, ...results })))
+    })
+  }
+
+  afterEach(() => vi.mocked(runAllCalcs).mockReset())
+
+  test("singles: the strongest move gets a circle colored by its hits to KO, the rest get none", async () => {
+    resultsFor({ "p2-0-move0": result(90, 2), "p2-0-move1": result(40, 3) })
+    renderEditor(2, 5, attacker([move("Body Slam"), move("Quick Attack")]))
+    expect(await screen.findByLabelText("Strongest move: 2 hits to KO (average roll)")).toBeTruthy()
+    expect(screen.queryByLabelText(/3 hits to KO/)).toBeNull()
+  })
+
+  test("singles: every move that 1-shots is green", async () => {
+    resultsFor({ "p2-0-move0": result(300, 1), "p2-0-move1": result(250, 1) })
+    renderEditor(2, 5, attacker([move("Body Slam"), move("Hyper Voice")]))
+    expect(await screen.findAllByLabelText("KOs in 1 hit (average roll)")).toHaveLength(2)
+  })
+
+  test("doubles: a spread move gets one split circle naming both targets", async () => {
+    const enemyA = { ...GUEST_STARTER_PIKACHU_FIXTURE, name: "Garchomp" }
+    const enemyB = { ...GUEST_STARTER_PIKACHU_FIXTURE, name: "Rotom" }
+    resultsFor({ "p1-0-move0-vs0": result(300, 1), "p1-0-move0-vs1": result(90, 2) })
+    renderEditor(1, undefined, attacker([move("Rock Slide", "allAdjacentFoes")]), [], {
+      battleMode: "doubles",
+      player2Bench: [enemyA, enemyB],
+    })
+    expect(await screen.findByLabelText("Spread move: KOs Garchomp, Strongest move on Rotom", {}, { timeout: 2000 })).toBeTruthy()
+  })
+
+  test("the damage rolls line shows the average roll for the clicked move", async () => {
+    resultsFor({ "p2-0-move0": result(90, 2) })
+    renderEditor(2, 5, attacker([move("Body Slam")]))
+    fireEvent.click(screen.getByTitle("Calculate damage for Body Slam"))
+    expect(await screen.findByText(/Avg: 90 \(/)).toBeTruthy()
   })
 })

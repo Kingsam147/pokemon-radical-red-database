@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { runCalc, runAllCalcs, resolveDefenderSlot } from "@/lib/api/runCalcs"
+import { runCalc, runAllCalcs, resolveDefenderSlot, markerResultKey } from "@/lib/api/runCalcs"
 import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
 import WatchOutReminder from "@/components/PokemonEditor/watchOutReminder";
@@ -30,6 +30,7 @@ import { activateSession, patchSession, saveSession } from "@/lib/api/session";
 import { buildMoveSelectorOptions } from "./moveSelectorOptions";
 import { EffectiveStats, StatModifier, getEffectiveStats, getStatModifiers, readFieldConditions } from "@/lib/battle/effectiveStats";
 import { defaultMoveHits, moveHitRange } from "@/lib/battle/switchInScore";
+import { DoublesMoveMarker, SinglesMarker, doublesMoveMarkers, singlesMoveMarkers } from "@/lib/battle/moveMarkers";
 import { MoveChanges, moveKey as moveOptionKey } from "@/lib/hooks/useBench";
 import { activeItemName } from "@/lib/utils/formatters";
 import "./pokemonEditor.css"
@@ -84,6 +85,55 @@ const DOUBLES_ACTIVE_SLOTS = [0, 1]
 const BOOSTED_STAT_CLASS = "pokemon-editor-final-stat-boosted"
 
 type HpAdjustDirection = "decrease" | "increase"
+
+const SINGLES_MARKER_TITLES: Record<SinglesMarker, string> = {
+    green: "KOs in 1 hit (average roll)",
+    yellow: "Strongest move: 2 hits to KO (average roll)",
+    orange: "Strongest move: 3 hits to KO (average roll)",
+    red: "Strongest move: 4 or more hits to KO (average roll)",
+}
+
+const doublesMarkTitle = (mark: "green" | "yellow" | null, targetName: string): string => {
+    if (mark === "green") return `KOs ${targetName}`
+    if (mark === "yellow") return `Strongest move on ${targetName}`
+    return `No mark on ${targetName}`
+}
+
+// The marker slot is always rendered, so every move button keeps the same width.
+function MoveMarkers({ singles, doubles, isDoubles, targetNames }: {
+    singles: SinglesMarker | null
+    doubles: DoublesMoveMarker | null
+    isDoubles: boolean
+    targetNames: [string, string]
+}) {
+    if (!isDoubles) {
+        return (
+            <span className="pokemon-editor-move-marker-slot">
+                {singles && <span className={`pokemon-editor-move-marker pokemon-editor-move-marker-${singles}`} title={SINGLES_MARKER_TITLES[singles]} aria-label={SINGLES_MARKER_TITLES[singles]} />}
+            </span>
+        )
+    }
+    if (!doubles) return <span className="pokemon-editor-move-marker-slot pokemon-editor-move-marker-slot-doubles" />
+    const titles = doubles.marks.map((mark, index) => doublesMarkTitle(mark, targetNames[index]))
+    if (doubles.spread) {
+        const label = `Spread move: ${titles.join(", ")}`
+        return (
+            <span className="pokemon-editor-move-marker-slot pokemon-editor-move-marker-slot-doubles">
+                <span className="pokemon-editor-move-marker pokemon-editor-move-marker-split" title={label} aria-label={label}>
+                    <span className={`pokemon-editor-move-marker-half pokemon-editor-move-marker-${doubles.marks[0] ?? "empty"}`} />
+                    <span className={`pokemon-editor-move-marker-half pokemon-editor-move-marker-${doubles.marks[1] ?? "empty"}`} />
+                </span>
+            </span>
+        )
+    }
+    return (
+        <span className="pokemon-editor-move-marker-slot pokemon-editor-move-marker-slot-doubles">
+            {doubles.marks.map((mark, index) => (
+                <span key={index} className={`pokemon-editor-move-marker pokemon-editor-move-marker-${mark ?? "empty"}`} title={titles[index]} aria-label={titles[index]} />
+            ))}
+        </span>
+    )
+}
 
 type BattleStatName = "Atk" | "Def" | "SpA" | "SpD" | "Spe"
 
@@ -337,6 +387,28 @@ export default function PokemonEditor({
         return () => clearTimeout(timer);
     }, [instantCalcSignature, typedCalcSignature]);
 
+    // Doubles KO markers: every move against both opposing actives, whichever one the
+    // damage display is aimed at. Shared calc cache entries make the second pass cheap.
+    const markerCalcSignature = calcBattleMode === "doubles" ? [
+        instantCalcSignature,
+        typedCalcInputSignature(defenderBench[0] ?? null),
+        typedCalcInputSignature(defenderBench[1] ?? null),
+        typedCalcInputSignature(pokemon),
+        JSON.stringify(moveCrits[ownKey] ?? []),
+        JSON.stringify(moveZPowered[ownKey] ?? []),
+    ].join("|") : "";
+
+    useEffect(() => {
+        if (!pokemon || !markerCalcSignature) return;
+        const timer = setTimeout(() => {
+            DOUBLES_ACTIVE_SLOTS.forEach(opposingSlot => {
+                if (!defenderBench[opposingSlot]) return;
+                runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, moveCrits, moveZPowered, setDamageResults, undefined, opposingSlot)
+            });
+        }, TYPED_INPUT_DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+    }, [markerCalcSignature]);
+
     const prevMoveStateRef = useRef<{
         name?: string;
         moveset?: PokemonMove[];
@@ -399,6 +471,15 @@ export default function PokemonEditor({
         if (ratio > 0.2) return "pokemon-editor-health-bar-fill pokemon-editor-health-bar-medium";
         return "pokemon-editor-health-bar-fill pokemon-editor-health-bar-low";
     };
+
+    const ownResults = pokemon.moveset.map((move, moveIdx) => damageResults[`p${player}-${slotIndex}-move${moveIdx}`]);
+    const singlesMarkers = isDoubles ? [] : singlesMoveMarkers(pokemon.moveset, ownResults);
+    const doublesMarkers = isDoubles
+        ? doublesMoveMarkers(pokemon.moveset, DOUBLES_ACTIVE_SLOTS.map(opposingSlot => defenderBench[opposingSlot]
+            ? pokemon.moveset.map((move, moveIdx) => damageResults[markerResultKey(player, slotIndex, moveIdx, opposingSlot)])
+            : []) as [typeof ownResults, typeof ownResults])
+        : [];
+    const markerTargetNames = DOUBLES_ACTIVE_SLOTS.map(opposingSlot => defenderBench[opposingSlot]?.name ?? `active ${opposingSlot + 1}`) as [string, string];
 
     return (
         <Card
@@ -693,7 +774,9 @@ export default function PokemonEditor({
                             }
                             const result = damageResults[activeKey];
                             if (!result) return "Damage Rolls: —";
-                            return `Damage Rolls: (${result.damage.join(", ")})`;
+                            const rolls = `Damage Rolls: (${result.damage.join(", ")})`;
+                            if (result.averageDamage === undefined || !defender?.maxHp) return rolls;
+                            return `${rolls}  Avg: ${result.averageDamage} (${Math.round((result.averageDamage / defender.maxHp) * 100)}%)`;
                         })()}
                     </div>
 
@@ -780,9 +863,9 @@ export default function PokemonEditor({
                                                 : "pokemon-editor-move-name-default";
 
                                         return (
+                                            <div key={moveIdx} className="pokemon-editor-move-row">
                                             <button
                                                 type="button"
-                                                key={moveIdx}
                                                 title={`Calculate damage for ${move.name || `Move ${moveIdx + 1}`}`}
                                                 onClick={async () => {
                                                     const isSame = isSelected;
@@ -801,6 +884,13 @@ export default function PokemonEditor({
                                                     }
                                                 </span>
                                             </button>
+                                            <MoveMarkers
+                                                singles={singlesMarkers[moveIdx] ?? null}
+                                                doubles={doublesMarkers[moveIdx] ?? null}
+                                                isDoubles={isDoubles}
+                                                targetNames={markerTargetNames}
+                                            />
+                                            </div>
                                         );
                                     })}
                                 </div>

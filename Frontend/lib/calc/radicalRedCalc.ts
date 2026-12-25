@@ -92,6 +92,11 @@ const STATUS_MAP: Record<string, PokemonOptions["status"]> = {
 // damage, and toxic all count.
 const KO_ROLL_FACTOR = 0.96
 
+// The editor's average roll, floor(maxRoll * 0.93), drives the KO / strongest-move markers.
+// It judges a Pokemon already on the field, so entry hazards are left out while end-of-turn
+// residuals (Leftovers, burn, poison, toxic, weather, Grassy Terrain) still count.
+export const AVERAGE_ROLL_FACTOR = 0.93
+
 // The editor sends a { name, description } status object; a plain name is accepted too.
 const toSmogonStatus = (status: string | PokemonStatus | undefined): PokemonOptions["status"] => {
   const statusName = typeof status === "string" ? status : status?.name ?? ""
@@ -237,8 +242,7 @@ const normalizeDamageRolls = (damage: Result["damage"]): number[] => {
 
 // n is 0 when the move deals no damage or needs more than 9 hits; `guaranteed` is
 // true only when that single roll KOs in exactly n hits.
-const computeKOChance = (result: Result, correctedMax: number): KOChance => {
-  const koDamage = Math.floor(correctedMax * KO_ROLL_FACTOR)
+const computeKOChance = (result: Result, koDamage: number): KOChance => {
   if (koDamage <= 0) return { n: 0, guaranteed: false, text: "" }
   result.damage = koDamage
   try {
@@ -246,6 +250,19 @@ const computeKOChance = (result: Result, correctedMax: number): KOChance => {
     return { n: koChance.n ?? 0, guaranteed: koChance.chance === 1, text: koChance.text ?? "" }
   } catch {
     return { n: 0, guaranteed: false, text: "" }
+  }
+}
+
+const computeAverageKOChance = (result: Result, averageDamage: number): KOChance => {
+  const fieldWithHazards = result.field
+  const fieldWithoutHazards = fieldWithHazards.clone()
+  fieldWithoutHazards.defenderSide.spikes = 0
+  fieldWithoutHazards.defenderSide.isSR = false
+  result.field = fieldWithoutHazards
+  try {
+    return computeKOChance(result, averageDamage)
+  } finally {
+    result.field = fieldWithHazards
   }
 }
 
@@ -397,6 +414,7 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
   const defenderHP = defenderPokemon.maxHP()
   const correctedMin = Math.min(...correctedDamage)
   const correctedMax = Math.max(...correctedDamage)
+  const averageDamage = Math.floor(correctedMax * AVERAGE_ROLL_FACTOR)
 
   let description: string
   try {
@@ -412,6 +430,8 @@ export const calculateDamage = (input: CalcInput, typeChart: TypeChart): DamageR
       `${Math.round(Number(((correctedMax / defenderHP) * 100).toFixed(1)))}%`,
     ],
     description,
-    koChance: computeKOChance(result, correctedMax),
+    koChance: computeKOChance(result, Math.floor(correctedMax * KO_ROLL_FACTOR)),
+    averageDamage,
+    averageKO: computeAverageKOChance(result, averageDamage),
   }
 }
