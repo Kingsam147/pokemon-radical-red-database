@@ -762,6 +762,16 @@ export default function PokemonEditor({
                                     {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
                                 </Button>
                                 <div className="pokemon-editor-hp-percent-section">
+                                    <select
+                                        aria-label="HP adjust direction"
+                                        title="Increase or decrease HP"
+                                        value={hpAdjust.direction}
+                                        onChange={(event) => setHpAdjust({ ...hpAdjust, direction: event.target.value as HpAdjustDirection })}
+                                        className="pokemon-editor-hp-adjust-direction"
+                                    >
+                                        <option value="decrease">−</option>
+                                        <option value="increase">+</option>
+                                    </select>
                                     <label htmlFor={`hp-percent-${player}-${slotIndex}`} className="sr-only">HP Percentage</label>
                                     <Input
                                         id={`hp-percent-${player}-${slotIndex}`}
@@ -782,16 +792,6 @@ export default function PokemonEditor({
                                     />
                                     <span className="pokemon-editor-hp-percent-label">%</span>
                                     <div className="pokemon-editor-hp-adjust">
-                                        <select
-                                            aria-label="HP adjust direction"
-                                            title="Increase or decrease HP"
-                                            value={hpAdjust.direction}
-                                            onChange={(event) => setHpAdjust({ ...hpAdjust, direction: event.target.value as HpAdjustDirection })}
-                                            className="pokemon-editor-hp-adjust-direction"
-                                        >
-                                            <option value="decrease">−</option>
-                                            <option value="increase">+</option>
-                                        </select>
                                         <Input
                                             type="number"
                                             aria-label="HP adjust percent"

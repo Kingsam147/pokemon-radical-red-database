@@ -212,7 +212,7 @@
   @apply text-muted-foreground font-bold;
 }
 .pokemon-editor-hp-percent-column {
-  @apply flex flex-col items-start gap-1;
+  @apply flex flex-col items-end gap-1;
 }
 .pokemon-editor-hp-percent-section {
   @apply flex flex-wrap items-center gap-1;
@@ -224,7 +224,7 @@
   @apply h-6 rounded-md border border-slate-300 bg-background px-1 text-xs font-bold cursor-pointer transition-colors duration-200 hover:bg-muted;
 }
 .pokemon-editor-hp-adjust-input {
-  @apply h-6 w-12 px-1 py-0 text-center border-slate-300;
+  @apply h-6 w-9 px-1 py-0 text-center border-slate-300;
 }
 .pokemon-editor-hp-adjust-apply {
   @apply h-6 px-2 text-[10px] font-bold cursor-pointer transition-all duration-200;
@@ -348,7 +348,7 @@
   @apply w-7;
 }
 .pokemon-editor-move-marker {
-  @apply block size-3 shrink-0 rounded-full border border-black/20;
+  @apply block size-3 shrink-0 rounded-full border border-black;
 }
 .pokemon-editor-move-marker-split {
   @apply flex overflow-hidden;
@@ -363,10 +363,10 @@
   background-color: var(--color-yellow-400);
 }
 .pokemon-editor-move-marker-orange {
-  background-color: var(--color-orange-500);
+  background-color: var(--color-orange-400);
 }
 .pokemon-editor-move-marker-red {
-  background-color: var(--color-red-500);
+  background-color: var(--color-red-700);
 }
 .pokemon-editor-move-marker-empty {
   @apply border-dashed border-slate-300 bg-transparent;
