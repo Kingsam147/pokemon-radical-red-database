@@ -371,3 +371,48 @@ describe("PokemonEditor KO markers", () => {
     expect(await screen.findByText(/Avg: 90 \(/)).toBeTruthy()
   })
 })
+
+describe("PokemonEditor AI role and role-score pills", () => {
+  const attack = (name: string, aiTags: string[] = []): PokemonMove => ({ name, type: "Normal", category: "Physical", basePower: 80, aiTags })
+  const statusMove = (name: string, aiTags: string[]): PokemonMove => ({ name, type: "Normal", category: "Status", aiTags })
+  const withMoves = (moveset: PokemonMove[]): Pokemon => ({ ...GUEST_STARTER_PIKACHU_FIXTURE, item: { ...GUEST_STARTER_PIKACHU_FIXTURE.item, name: "None" }, moveset })
+  const fourAttacks = [attack("Tackle"), attack("Bite"), attack("Ember"), attack("Water Gun")]
+
+  test("only enemy cards show the AI role, on the switch-in score line", () => {
+    renderEditor(2, 14, withMoves(fourAttacks))
+    const role = screen.getByText("Pure attacker")
+    expect(role.parentElement?.textContent).toContain("Switch-in Score: 14")
+    cleanup()
+    renderEditor(1, undefined, withMoves(fourAttacks))
+    expect(screen.queryByText("Pure attacker")).toBeNull()
+  })
+
+  test("singles hides the role-score pill when only the universal categories apply", () => {
+    renderEditor(2, 14, withMoves(fourAttacks))
+    expect(screen.queryByRole("button", { name: "Singles Role Scores" })).toBeNull()
+  })
+
+  test("singles shows a blue role-score pill listing only the categories that apply, highest first", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    renderEditor(2, 14, withMoves([attack("U-turn", ["pivot"]), attack("Tackle"), attack("Bite"), attack("Ember")]))
+    const pill = screen.getByRole("button", { name: "Singles Role Scores" })
+    expect(pill.className).toContain("reminder-pill-blue")
+    act(() => pill.focus())
+    const labels = screen.getAllByRole("listitem").map((item) => item.textContent)
+    expect(labels).toContain("Fast KO+9")
+    expect(labels).toContain("U-turn, Volt Switch, Flip Turn (good time to pivot)+3")
+    expect(labels.some((label) => label?.startsWith("Pure attacker"))).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
+  test("doubles always shows Damage Move Scoring in red, and Doubles Support Moves in blue only when it applies", () => {
+    renderEditor(2, 14, withMoves(fourAttacks), [], { battleMode: "doubles" })
+    expect(screen.getByText("All-out attacker")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Damage Move Scoring" }).className).toContain("reminder-pill-red")
+    expect(screen.queryByRole("button", { name: "Doubles Support Moves" })).toBeNull()
+    cleanup()
+    renderEditor(2, 14, withMoves([statusMove("Protect", ["protect"]), attack("Tackle"), attack("Bite"), attack("Ember")]), [], { battleMode: "doubles" })
+    expect(screen.getByRole("button", { name: "Doubles Support Moves" }).className).toContain("reminder-pill-blue")
+    expect(screen.queryByRole("button", { name: "Singles Role Scores" })).toBeNull()
+  })
+})

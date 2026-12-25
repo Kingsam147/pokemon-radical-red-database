@@ -11,6 +11,13 @@ import { runCalc, runAllCalcs, resolveDefenderSlot, markerResultKey } from "@/li
 import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
 import WatchOutReminder from "@/components/PokemonEditor/watchOutReminder";
+import ReminderPill from "@/components/PokemonEditor/reminderPill";
+import { ListOrdered, Shield, Swords } from "lucide-react";
+import {
+    RoleContext, RoleScoreLine, assignDoublesRole, assignSinglesRole, doublesDamageScoreLines,
+    doublesSupportScoreLines, singlesRoleScoreLines,
+} from "@/lib/battle/aiRoles";
+import { DOUBLES_DAMAGE_FOOTNOTES, DOUBLES_SUPPORT_FOOTNOTES, SINGLES_FOOTNOTES } from "@/lib/battle/roleScoreTables";
 import {
     PokemonStats,
     PokemonMove,
@@ -97,6 +104,35 @@ const doublesMarkTitle = (mark: "green" | "yellow" | null, targetName: string): 
     if (mark === "green") return `KOs ${targetName}`
     if (mark === "yellow") return `Strongest move on ${targetName}`
     return `No mark on ${targetName}`
+}
+
+interface RoleCard {
+    label: string
+    Icon: typeof Swords
+    tone: "red" | "blue"
+    lines: RoleScoreLine[]
+    footnotes: string[]
+}
+
+// The AI role of an enemy Pokemon and the score cards for the current battle mode.
+// Singles Role Scores and Doubles Support Moves only appear when something situational
+// applies; Damage Move Scoring always shows in doubles.
+const enemyRoleCards = (pokemon: Pokemon, isDoubles: boolean, context: RoleContext): { role: string, cards: RoleCard[] } => {
+    if (isDoubles) {
+        const role = assignDoublesRole(pokemon, context)
+        const cards: RoleCard[] = [
+            { label: "Damage Move Scoring", Icon: Swords, tone: "red", lines: doublesDamageScoreLines(role), footnotes: DOUBLES_DAMAGE_FOOTNOTES },
+        ]
+        const supportLines = doublesSupportScoreLines(pokemon, role, context)
+        if (supportLines) cards.push({ label: "Doubles Support Moves", Icon: Shield, tone: "blue", lines: supportLines, footnotes: role === "Setup attacker" ? DOUBLES_SUPPORT_FOOTNOTES : [] })
+        return { role, cards }
+    }
+    const role = assignSinglesRole(pokemon, context)
+    const singlesLines = singlesRoleScoreLines(pokemon, role, context)
+    const cards: RoleCard[] = singlesLines
+        ? [{ label: "Singles Role Scores", Icon: ListOrdered, tone: "blue", lines: singlesLines, footnotes: SINGLES_FOOTNOTES }]
+        : []
+    return { role, cards }
 }
 
 // The marker slot is always rendered, so every move button keeps the same width.
@@ -472,6 +508,15 @@ export default function PokemonEditor({
         return "pokemon-editor-health-bar-fill pokemon-editor-health-bar-low";
     };
 
+    const enemyRole = player !== 2 ? null : enemyRoleCards(pokemon, isDoubles, {
+        ownBench: player2Bench,
+        ownSlot: slotIndex,
+        opposingActives: isDoubles ? [player1Bench[0] ?? null, player1Bench[1] ?? null] : [player1Bench[0] ?? null],
+        opposingHazards: p1Hazards,
+        ownHazards: p2Hazards,
+        allMoveOptions,
+    });
+
     const ownResults = pokemon.moveset.map((move, moveIdx) => damageResults[`p${player}-${slotIndex}-move${moveIdx}`]);
     const singlesMarkers = isDoubles ? [] : singlesMoveMarkers(pokemon.moveset, ownResults);
     const doublesMarkers = isDoubles
@@ -486,11 +531,26 @@ export default function PokemonEditor({
             key={`${player}-${slotIndex}`}
             className={`pokemon-editor-card ${isDoubles ? "pokemon-editor-card-doubles" : "pokemon-editor-card-singles"}`}
         >
-            {player === 2 ?
-                <>
-                    <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
-                    <WatchOutReminder />
-                </>
+            {enemyRole ?
+                <div className="pokemon-editor-card-header">
+                    <div className="pokemon-editor-score-line">
+                        <span className="pokemon-editor-role" title={`AI role: ${enemyRole.role}`}>{enemyRole.role}</span>
+                        <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
+                    </div>
+                    <div className="pokemon-editor-reminder-row">
+                        <WatchOutReminder />
+                        {enemyRole.cards.map((card) => (
+                            <ReminderPill
+                                key={card.label}
+                                label={card.label}
+                                Icon={card.Icon}
+                                tone={card.tone}
+                                items={card.lines.map((line) => ({ label: line.label, score: line.score }))}
+                                footnotes={card.footnotes}
+                            />
+                        ))}
+                    </div>
+                </div>
                 : <p></p>
             }
             <div className={isDoubles ? "pokemon-editor-scroll-wrapper-doubles" : ""}>
