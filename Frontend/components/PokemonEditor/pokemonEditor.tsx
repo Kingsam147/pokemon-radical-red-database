@@ -762,34 +762,16 @@ export default function PokemonEditor({
                                     {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
                                 </Button>
                                 <div className="pokemon-editor-hp-percent-section">
-                                    <div className="pokemon-editor-hp-adjust">
-                                        <select
-                                            aria-label="HP adjust direction"
-                                            title="Increase or decrease HP"
-                                            value={hpAdjust.direction}
-                                            onChange={(event) => setHpAdjust({ ...hpAdjust, direction: event.target.value as HpAdjustDirection })}
-                                            className="pokemon-editor-hp-adjust-direction"
-                                        >
-                                            <option value="decrease">−</option>
-                                            <option value="increase">+</option>
-                                        </select>
-                                        <Input
-                                            type="number"
-                                            aria-label="HP adjust percent"
-                                            title="Percent of max HP to add or remove"
-                                            placeholder="%"
-                                            min={0}
-                                            max={100}
-                                            step="any"
-                                            value={hpAdjust.amount}
-                                            onChange={(event) => setHpAdjust({ ...hpAdjust, amount: event.target.value })}
-                                            onKeyDown={(event) => {
-                                                if (event.key === "Enter") applyHpAdjust();
-                                            }}
-                                            className="pokemon-editor-hp-adjust-input"
-                                        />
-                                        <span className="pokemon-editor-hp-percent-label">%</span>
-                                    </div>
+                                    <select
+                                        aria-label="HP adjust direction"
+                                        title="Increase or decrease HP"
+                                        value={hpAdjust.direction}
+                                        onChange={(event) => setHpAdjust({ ...hpAdjust, direction: event.target.value as HpAdjustDirection })}
+                                        className="pokemon-editor-hp-adjust-direction"
+                                    >
+                                        <option value="decrease">−</option>
+                                        <option value="increase">+</option>
+                                    </select>
                                     <label htmlFor={`hp-percent-${player}-${slotIndex}`} className="sr-only">HP Percentage</label>
                                     <Input
                                         id={`hp-percent-${player}-${slotIndex}`}
@@ -809,6 +791,24 @@ export default function PokemonEditor({
                                         className="pokemon-editor-hp-percent-input"
                                     />
                                     <span className="pokemon-editor-hp-percent-label">%</span>
+                                    <div className="pokemon-editor-hp-adjust">
+                                        <Input
+                                            type="number"
+                                            aria-label="HP adjust percent"
+                                            title="Percent of max HP to add or remove"
+                                            placeholder="%"
+                                            min={0}
+                                            max={100}
+                                            step="any"
+                                            value={hpAdjust.amount}
+                                            onChange={(event) => setHpAdjust({ ...hpAdjust, amount: event.target.value })}
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter") applyHpAdjust();
+                                            }}
+                                            className="pokemon-editor-hp-adjust-input"
+                                        />
+                                        <span className="pokemon-editor-hp-percent-label">%</span>
+                                    </div>
                                     <Button
                                         size="sm"
                                         variant="outline"

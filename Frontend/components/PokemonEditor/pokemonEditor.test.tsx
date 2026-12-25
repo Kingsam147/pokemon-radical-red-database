@@ -315,15 +315,15 @@ describe("PokemonEditor HP adjust", () => {
     expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 180)
   })
 
-  test("the +/- dropdown and adjust amount box sit left of the current HP percent box, with Apply last", () => {
+  test("the +/- dropdown sits just left of the current HP percent box, with the adjust amount box and Apply after it", () => {
     setup(withHp(200))
     const direction = screen.getByLabelText("HP adjust direction")
     const amount = screen.getByLabelText("HP adjust percent")
     const percent = screen.getByLabelText("HP Percentage")
     const apply = screen.getByRole("button", { name: "Apply" })
-    expect(direction.nextElementSibling).toBe(amount)
-    expect(amount.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(percent.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(direction.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(percent.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(amount.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   test("the Faint button sits above the HP percent box", () => {
