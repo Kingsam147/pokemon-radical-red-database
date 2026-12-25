@@ -315,12 +315,13 @@ describe("PokemonEditor HP adjust", () => {
     expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 180)
   })
 
-  test("the +/- dropdown sits just before the HP percent box", () => {
+  test("the +/- dropdown sits just left of the HP adjust amount box, after the current HP percent", () => {
     setup(withHp(200))
     const direction = screen.getByLabelText("HP adjust direction")
+    const amount = screen.getByLabelText("HP adjust percent")
     const percent = screen.getByLabelText("HP Percentage")
-    expect(direction.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(direction.parentElement).toBe(percent.parentElement)
+    expect(direction.nextElementSibling).toBe(amount)
+    expect(percent.compareDocumentPosition(direction) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   test("the Faint button sits above the HP percent box", () => {
@@ -422,6 +423,22 @@ describe("PokemonEditor AI role and role-score pills", () => {
     renderEditor(2, 14, withMoves([statusMove("Protect", ["protect"]), attack("Tackle"), attack("Bite"), attack("Ember")]), [], { battleMode: "doubles" })
     expect(screen.getByRole("button", { name: "Doubles Support Moves" }).className).toContain("reminder-pill-blue")
     expect(screen.queryByRole("button", { name: "Singles Role Scores" })).toBeNull()
+  })
+})
+
+describe("PokemonEditor move name colors", () => {
+  test("hazards are purple and stat-boosting moves are red, ahead of the status and secondary-effect colors", () => {
+    const moveset: PokemonMove[] = [
+      { name: "Stealth Rock", type: "Rock", category: "Status", aiTags: ["entryHazard", "stealthRock", "statusMove"] },
+      { name: "Swords Dance", type: "Normal", category: "Status", aiTags: ["statBoost", "offensiveBoost"] },
+      { name: "Power-Up Punch", type: "Fighting", category: "Physical", basePower: 40, secondary: { chance: 100, self: { boosts: { atk: 1 } } }, aiTags: ["statBoost", "offensiveBoost"] },
+      { name: "Thunder Shock", type: "Electric", category: "Special", basePower: 40, secondary: { chance: 10, status: "par" } },
+    ]
+    renderEditor(1, undefined, { ...GUEST_STARTER_PIKACHU_FIXTURE, moveset })
+    expect(screen.getByText("Stealth Rock").className).toContain("pokemon-editor-move-name-hazard")
+    expect(screen.getByText("Swords Dance").className).toContain("pokemon-editor-move-name-stat-boost")
+    expect(screen.getByText("Power-Up Punch").className).toContain("pokemon-editor-move-name-stat-boost")
+    expect(screen.getByText("Thunder Shock").className).toContain("pokemon-editor-move-name-secondary")
   })
 })
 

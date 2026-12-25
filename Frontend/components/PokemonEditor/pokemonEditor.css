@@ -398,6 +398,12 @@
 .pokemon-editor-move-name-secondary {
   @apply text-blue-600 font-semibold;
 }
+.pokemon-editor-move-name-stat-boost {
+  @apply text-red-600 font-semibold;
+}
+.pokemon-editor-move-name-hazard {
+  @apply text-purple-600 font-semibold;
+}
 .pokemon-editor-move-name-default {
   @apply text-foreground;
 }
