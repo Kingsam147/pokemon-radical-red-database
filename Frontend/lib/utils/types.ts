@@ -245,6 +245,9 @@ export interface DamageResult {
   damage: number[]
   description: string
   koChance?: KOChance
+  // floor(maxRoll * 0.93), in HP, and the hits it needs from current HP (entry hazards excluded).
+  averageDamage?: number
+  averageKO?: KOChance
 }
 
 export interface PokemonMoves {

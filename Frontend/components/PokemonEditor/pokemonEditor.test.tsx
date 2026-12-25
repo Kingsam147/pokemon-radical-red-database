@@ -4,10 +4,16 @@ import type { ComponentProps } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { GUEST_STARTER_PIKACHU_FIXTURE } from "@/lib/data/guestStarterPikachuFixture"
 import PokemonEditor from "@/components/PokemonEditor/pokemonEditor"
+import { runAllCalcs } from "@/lib/api/runCalcs"
 import type { Pokemon, PokemonMove } from "@/lib/utils/types"
 
 vi.mock("@auth0/auth0-react", () => ({ useAuth0: () => ({ isAuthenticated: false }) }))
-vi.mock("@/lib/api/runCalcs", () => ({ runCalc: vi.fn(), runAllCalcs: vi.fn(), resolveDefenderSlot: () => 0 }))
+vi.mock("@/lib/api/runCalcs", () => ({
+  runCalc: vi.fn(),
+  runAllCalcs: vi.fn(),
+  resolveDefenderSlot: () => 0,
+  markerResultKey: (player: number, slotIndex: number, moveIndex: number, opposingSlot: number) => `p${player}-${slotIndex}-move${moveIndex}-vs${opposingSlot}`,
+}))
 vi.mock("@/lib/api/misc", () => ({ fetchTypeInteractions: () => new Promise(() => {}) }))
 vi.mock("@/lib/api/session", () => ({ activateSession: vi.fn(), patchSession: vi.fn(), saveSession: vi.fn() }))
 
@@ -252,5 +258,212 @@ describe("PokemonEditor watch-out reminder", () => {
     expect(screen.queryByText("Knock Off")).toBeNull()
     act(() => screen.getByRole("button", { name: "Things to Watch out for" }).focus())
     for (const reminder of reminders) expect(screen.getAllByText(reminder).length).toBeGreaterThan(0)
+  })
+})
+
+describe("PokemonEditor HP adjust", () => {
+  const withHp = (currentHp: number, statusName = "Healthy"): Pokemon =>
+    ({ ...GUEST_STARTER_PIKACHU_FIXTURE, maxHp: 200, currentHp, status: { name: statusName, description: [] } })
+
+  const setup = (pokemon: Pokemon) => {
+    const updatePokemonHp = vi.fn()
+    const updatePokemonStatus = vi.fn()
+    renderEditor(1, undefined, pokemon, [], { updatePokemonHp, updatePokemonStatus })
+    return { updatePokemonHp, updatePokemonStatus }
+  }
+
+  const enterPercent = (direction: "increase" | "decrease", amount: string) => {
+    fireEvent.change(screen.getByLabelText("HP adjust direction"), { target: { value: direction } })
+    fireEvent.change(screen.getByLabelText("HP adjust percent"), { target: { value: amount } })
+  }
+
+  test("removing 25% takes a quarter of max HP off the current HP", () => {
+    const calls = setup(withHp(150))
+    enterPercent("decrease", "25")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 100)
+    expect(calls.updatePokemonStatus).not.toHaveBeenCalled()
+  })
+
+  test("healing never goes past max HP", () => {
+    const calls = setup(withHp(180))
+    enterPercent("increase", "50")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 200)
+  })
+
+  test("dropping to 0 HP faints the Pokemon", () => {
+    const calls = setup(withHp(30))
+    enterPercent("decrease", "25")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 0)
+    expect(calls.updatePokemonStatus).toHaveBeenCalledWith(1, 0, "Fainted")
+  })
+
+  test("healing a fainted Pokemon brings it back as Healthy", () => {
+    const calls = setup(withHp(0, "Fainted"))
+    enterPercent("increase", "6.25")
+    fireEvent.click(screen.getByRole("button", { name: "Apply" }))
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 13)
+    expect(calls.updatePokemonStatus).toHaveBeenCalledWith(1, 0, "Healthy")
+  })
+
+  test("pressing Enter in the percent box applies the change", () => {
+    const calls = setup(withHp(200))
+    enterPercent("decrease", "10")
+    fireEvent.keyDown(screen.getByLabelText("HP adjust percent"), { key: "Enter" })
+    expect(calls.updatePokemonHp).toHaveBeenCalledWith(1, 0, 180)
+  })
+
+  test("the +/- dropdown sits just left of the current HP percent box, with the adjust amount box and Apply after it", () => {
+    setup(withHp(200))
+    const direction = screen.getByLabelText("HP adjust direction")
+    const amount = screen.getByLabelText("HP adjust percent")
+    const percent = screen.getByLabelText("HP Percentage")
+    const apply = screen.getByRole("button", { name: "Apply" })
+    expect(direction.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(percent.compareDocumentPosition(amount) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(amount.compareDocumentPosition(apply) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  test("the Faint button sits above the HP percent box", () => {
+    setup(withHp(200))
+    const faint = screen.getByRole("button", { name: "Faint" })
+    const percent = screen.getByLabelText("HP Percentage")
+    expect(faint.compareDocumentPosition(percent) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(faint.parentElement?.className).toBe("pokemon-editor-hp-percent-column")
+  })
+})
+
+describe("PokemonEditor KO markers", () => {
+  const move = (name: string, target = "normal"): PokemonMove => ({ name, type: "Normal", category: "Physical", basePower: 80, target })
+  const result = (averageDamage: number, hits: number) =>
+    ({ range: ["10%", "20%"], damage: [averageDamage + 5], description: "", averageDamage, averageKO: { n: hits, guaranteed: true, text: "" } })
+  const attacker = (moveset: PokemonMove[]): Pokemon => ({ ...GUEST_STARTER_PIKACHU_FIXTURE, moveset })
+
+  // runAllCalcs is mocked: hand each call's setDamageResults the results it would store.
+  const resultsFor = (results: Record<string, ReturnType<typeof result>>) => {
+    vi.mocked(runAllCalcs).mockImplementation(async (...args: unknown[]) => {
+      const setDamageResults = args[12] as (update: (previous: object) => object) => void
+      act(() => setDamageResults((previous) => ({ ...previous, ...results })))
+    })
+  }
+
+  afterEach(() => vi.mocked(runAllCalcs).mockReset())
+
+  test("singles: the strongest move gets a circle colored by its hits to KO, the rest get none", async () => {
+    resultsFor({ "p2-0-move0": result(90, 2), "p2-0-move1": result(40, 3) })
+    renderEditor(2, 5, attacker([move("Body Slam"), move("Quick Attack")]))
+    expect(await screen.findByLabelText("Strongest move: 2 hits to KO (average roll)")).toBeTruthy()
+    expect(screen.queryByLabelText(/3 hits to KO/)).toBeNull()
+  })
+
+  test("singles: every move that 1-shots is green", async () => {
+    resultsFor({ "p2-0-move0": result(300, 1), "p2-0-move1": result(250, 1) })
+    renderEditor(2, 5, attacker([move("Body Slam"), move("Hyper Voice")]))
+    expect(await screen.findAllByLabelText("KOs in 1 hit (average roll)")).toHaveLength(2)
+  })
+
+  test("doubles: a spread move gets one split circle naming both targets", async () => {
+    const enemyA = { ...GUEST_STARTER_PIKACHU_FIXTURE, name: "Garchomp" }
+    const enemyB = { ...GUEST_STARTER_PIKACHU_FIXTURE, name: "Rotom" }
+    resultsFor({ "p1-0-move0-vs0": result(300, 1), "p1-0-move0-vs1": result(90, 2) })
+    renderEditor(1, undefined, attacker([move("Rock Slide", "allAdjacentFoes")]), [], {
+      battleMode: "doubles",
+      player2Bench: [enemyA, enemyB],
+    })
+    expect(await screen.findByLabelText("Spread move: KOs Garchomp, Strongest move on Rotom", {}, { timeout: 2000 })).toBeTruthy()
+  })
+
+  test("the damage rolls line shows the average roll for the clicked move", async () => {
+    resultsFor({ "p2-0-move0": result(90, 2) })
+    renderEditor(2, 5, attacker([move("Body Slam")]))
+    fireEvent.click(screen.getByTitle("Calculate damage for Body Slam"))
+    expect(await screen.findByText(/Avg: 90 \(/)).toBeTruthy()
+  })
+})
+
+describe("PokemonEditor AI role and role-score pills", () => {
+  const attack = (name: string, aiTags: string[] = []): PokemonMove => ({ name, type: "Normal", category: "Physical", basePower: 80, aiTags })
+  const statusMove = (name: string, aiTags: string[]): PokemonMove => ({ name, type: "Normal", category: "Status", aiTags })
+  const withMoves = (moveset: PokemonMove[]): Pokemon => ({ ...GUEST_STARTER_PIKACHU_FIXTURE, item: { ...GUEST_STARTER_PIKACHU_FIXTURE.item, name: "None" }, moveset })
+  const fourAttacks = [attack("Tackle"), attack("Bite"), attack("Ember"), attack("Water Gun")]
+
+  test("only enemy cards show the AI role, on the switch-in score line", () => {
+    renderEditor(2, 14, withMoves(fourAttacks))
+    const role = screen.getByText("Pure attacker")
+    expect(role.parentElement?.textContent).toContain("Switch-in Score: 14")
+    cleanup()
+    renderEditor(1, undefined, withMoves(fourAttacks))
+    expect(screen.queryByText("Pure attacker")).toBeNull()
+  })
+
+  test("singles hides the role-score pill when only the universal categories apply", () => {
+    renderEditor(2, 14, withMoves(fourAttacks))
+    expect(screen.queryByRole("button", { name: "Singles Role Scores" })).toBeNull()
+  })
+
+  test("singles shows a blue role-score pill listing only the categories that apply, highest first", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    renderEditor(2, 14, withMoves([attack("U-turn", ["pivot"]), attack("Tackle"), attack("Bite"), attack("Ember")]))
+    const pill = screen.getByRole("button", { name: "Singles Role Scores" })
+    expect(pill.className).toContain("reminder-pill-blue")
+    act(() => pill.focus())
+    const labels = screen.getAllByRole("listitem").map((item) => item.textContent)
+    expect(labels).toContain("Fast KO+9")
+    expect(labels).toContain("U-turn, Volt Switch, Flip Turn (good time to pivot)+3")
+    expect(labels.some((label) => label?.startsWith("Pure attacker"))).toBe(false)
+    vi.unstubAllGlobals()
+  })
+
+  test("doubles always shows Damage Move Scoring in red, and Doubles Support Moves in blue only when it applies", () => {
+    renderEditor(2, 14, withMoves(fourAttacks), [], { battleMode: "doubles" })
+    expect(screen.getByText("All-out attacker")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "Damage Move Scoring" }).className).toContain("reminder-pill-red")
+    expect(screen.queryByRole("button", { name: "Doubles Support Moves" })).toBeNull()
+    cleanup()
+    renderEditor(2, 14, withMoves([statusMove("Protect", ["protect"]), attack("Tackle"), attack("Bite"), attack("Ember")]), [], { battleMode: "doubles" })
+    expect(screen.getByRole("button", { name: "Doubles Support Moves" }).className).toContain("reminder-pill-blue")
+    expect(screen.queryByRole("button", { name: "Singles Role Scores" })).toBeNull()
+  })
+})
+
+describe("PokemonEditor move name colors", () => {
+  test("hazards are purple and stat-boosting moves are red, ahead of the status and secondary-effect colors", () => {
+    const moveset: PokemonMove[] = [
+      { name: "Stealth Rock", type: "Rock", category: "Status", aiTags: ["entryHazard", "stealthRock", "statusMove"] },
+      { name: "Swords Dance", type: "Normal", category: "Status", aiTags: ["statBoost", "offensiveBoost"] },
+      { name: "Power-Up Punch", type: "Fighting", category: "Physical", basePower: 40, secondary: { chance: 100, self: { boosts: { atk: 1 } } }, aiTags: ["statBoost", "offensiveBoost"] },
+      { name: "Thunder Shock", type: "Electric", category: "Special", basePower: 40, secondary: { chance: 10, status: "par" } },
+    ]
+    renderEditor(1, undefined, { ...GUEST_STARTER_PIKACHU_FIXTURE, moveset })
+    expect(screen.getByText("Stealth Rock").className).toContain("pokemon-editor-move-name-hazard")
+    expect(screen.getByText("Swords Dance").className).toContain("pokemon-editor-move-name-stat-boost")
+    expect(screen.getByText("Power-Up Punch").className).toContain("pokemon-editor-move-name-stat-boost")
+    expect(screen.getByText("Thunder Shock").className).toContain("pokemon-editor-move-name-secondary")
+  })
+})
+
+describe("PokemonEditor switch-prediction pills", () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  test("only your own (player 1) cards show the two switch-prediction pills, in both modes", () => {
+    renderEditor(1)
+    expect(screen.getByRole("button", { name: "Possible if AI expects me to switch" }).className).toContain("reminder-pill-red")
+    expect(screen.getByRole("button", { name: "When AI expects me to switch" })).toBeTruthy()
+    cleanup()
+    renderEditor(1, undefined, GUEST_STARTER_PIKACHU_FIXTURE, [], { battleMode: "doubles" })
+    expect(screen.getByRole("button", { name: "When AI expects me to switch" })).toBeTruthy()
+    cleanup()
+    renderEditor(2, 5)
+    expect(screen.queryByRole("button", { name: "When AI expects me to switch" })).toBeNull()
+  })
+
+  test("each pill lists its own bullets on focus", () => {
+    vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
+    renderEditor(1)
+    act(() => screen.getByRole("button", { name: "Possible if AI expects me to switch" }).focus())
+    expect(screen.getAllByText("Penalizes Sucker Punch").length).toBeGreaterThan(0)
+    expect(screen.queryByText("Last Resort before it can work")).toBeNull()
   })
 })

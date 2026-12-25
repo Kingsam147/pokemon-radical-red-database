@@ -5,13 +5,25 @@
   @apply relative overflow-hidden border-2 flex flex-col transition-all duration-300;
 }
 .pokemon-editor-card-doubles {
-  @apply h-[450px];
+  @apply h-[810px];
 }
 .pokemon-editor-card-singles {
   @apply h-auto;
 }
+.pokemon-editor-card-header {
+  @apply relative flex flex-col items-center gap-1 px-3 pt-1;
+}
+.pokemon-editor-score-line {
+  @apply relative flex w-full items-center justify-center;
+}
+.pokemon-editor-role {
+  @apply absolute left-0 max-w-[30%] truncate text-sm font-bold text-red-600;
+}
 .pokemon-editor-switch-score {
   @apply mx-auto text-xl font-bold;
+}
+.pokemon-editor-reminder-row {
+  @apply flex flex-wrap items-center justify-center gap-2;
 }
 .pokemon-editor-scroll-wrapper-doubles {
   @apply overflow-y-auto flex-1 px-1 pb-1 pt-0;
@@ -185,7 +197,7 @@
   @apply flex-1 flex flex-col gap-1;
 }
 .pokemon-editor-hp-inputs-row {
-  @apply flex items-center justify-between text-xs;
+  @apply flex items-end justify-between text-xs;
 }
 .pokemon-editor-hp-current-section {
   @apply flex items-center gap-1;
@@ -199,8 +211,23 @@
 .pokemon-editor-hp-max-label {
   @apply text-muted-foreground font-bold;
 }
+.pokemon-editor-hp-percent-column {
+  @apply flex flex-col items-end gap-1;
+}
 .pokemon-editor-hp-percent-section {
+  @apply flex flex-wrap items-center gap-1;
+}
+.pokemon-editor-hp-adjust {
   @apply flex items-center gap-1;
+}
+.pokemon-editor-hp-adjust-direction {
+  @apply h-6 rounded-md border border-slate-300 bg-background px-1 text-xs font-bold cursor-pointer transition-colors duration-200 hover:bg-muted;
+}
+.pokemon-editor-hp-adjust-input {
+  @apply h-6 w-9 px-1 py-0 text-center border-slate-300;
+}
+.pokemon-editor-hp-adjust-apply {
+  @apply h-6 w-14 px-0 text-[10px] font-bold cursor-pointer transition-all duration-200;
 }
 .pokemon-editor-hp-percent-input {
   @apply h-6 w-13 px-1 py-0 text-center border-slate-300;
@@ -209,7 +236,7 @@
   @apply text-muted-foreground font-bold;
 }
 .pokemon-editor-faint-button {
-  @apply h-6 px-2 text-[10px] font-bold transition-all hover:bg-red-700 hover:scale-105 active:scale-95;
+  @apply h-6 w-16 px-0 text-[10px] font-bold cursor-pointer transition-all duration-200 hover:bg-red-700 hover:scale-105 active:scale-95;
 }
 .pokemon-editor-health-bar-wrapper {
   @apply h-2 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-300 mb-3;
@@ -311,6 +338,42 @@
 .pokemon-editor-target-option {
   @apply text-xs cursor-pointer;
 }
+.pokemon-editor-move-row {
+  @apply flex items-center gap-1;
+}
+.pokemon-editor-move-marker-slot {
+  @apply flex w-3.5 shrink-0 items-center justify-center gap-0.5;
+}
+.pokemon-editor-move-marker-slot-doubles {
+  @apply w-7;
+}
+.pokemon-editor-move-marker {
+  @apply block size-3 shrink-0 rounded-full border border-black;
+}
+.pokemon-editor-move-marker-split {
+  @apply flex overflow-hidden;
+}
+.pokemon-editor-move-marker-half {
+  @apply block h-full w-1/2;
+}
+.pokemon-editor-move-marker-green {
+  background-color: var(--color-green-500);
+}
+.pokemon-editor-move-marker-yellow {
+  background-color: var(--color-yellow-400);
+}
+.pokemon-editor-move-marker-orange {
+  background-color: var(--color-orange-400);
+}
+.pokemon-editor-move-marker-red {
+  background-color: var(--color-red-700);
+}
+.pokemon-editor-move-marker-empty {
+  @apply border-dashed border-slate-300 bg-transparent;
+}
+.pokemon-editor-move-marker-half.pokemon-editor-move-marker-empty {
+  @apply border-0;
+}
 .pokemon-editor-move-button {
   @apply flex items-center justify-between w-full rounded border px-3 py-1.5 text-base transition-all cursor-pointer;
 }
@@ -334,6 +397,12 @@
 }
 .pokemon-editor-move-name-secondary {
   @apply text-blue-600 font-semibold;
+}
+.pokemon-editor-move-name-stat-boost {
+  @apply text-red-600 font-semibold;
+}
+.pokemon-editor-move-name-hazard {
+  @apply text-purple-600 font-semibold;
 }
 .pokemon-editor-move-name-default {
   @apply text-foreground;
@@ -508,30 +577,48 @@
   @apply bg-muted text-muted-foreground border-slate-300 hover:bg-purple-100;
 }
 
-/* Watch-out reminder under the enemy switch-in score */
-.watch-out-pill {
-  @apply mx-auto mt-1 flex w-fit items-center gap-1.5 rounded-full border border-destructive/40 bg-destructive/10 px-3 py-1 text-sm font-semibold tracking-wide text-destructive cursor-pointer transition-colors duration-200 hover:bg-destructive/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-destructive;
+/* Reminder pills in the card header: red always show, blue only when something applies */
+.reminder-pill {
+  @apply flex w-fit items-center gap-1.5 rounded-full border px-3 py-1 text-sm font-semibold tracking-wide cursor-pointer transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2;
   font-family: var(--font-reminder), var(--font-sans);
 }
-.watch-out-pill-icon {
+.reminder-pill-red {
+  @apply border-destructive/40 bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:outline-destructive;
+}
+.reminder-pill-blue {
+  @apply border-blue-600/40 bg-blue-600/10 text-blue-700 hover:bg-blue-600/20 focus-visible:outline-blue-600;
+}
+.reminder-pill-icon {
   @apply size-4 shrink-0;
 }
-.watch-out-card {
-  @apply min-w-56 rounded-xl border border-border shadow-lg;
+.reminder-card {
+  @apply min-w-56 max-w-sm rounded-xl border border-border shadow-lg;
   font-family: var(--font-reminder), var(--font-sans);
 }
-.watch-out-card svg.rotate-45 {
+.reminder-card svg.rotate-45 {
   @apply bg-popover fill-popover;
 }
-.watch-out-card-heading {
+.reminder-card-heading {
   @apply mb-2 max-w-56 border-b border-border pb-2 text-sm font-semibold leading-snug text-destructive;
 }
-.watch-out-list {
+.reminder-card-blue .reminder-card-heading {
+  @apply text-blue-700;
+}
+.reminder-list {
   @apply flex flex-col gap-3;
 }
-.watch-out-item {
+.reminder-item {
   @apply flex items-center gap-3 leading-snug;
 }
-.watch-out-item-icon {
+.reminder-item-label {
+  @apply flex-1;
+}
+.reminder-item-score {
+  @apply shrink-0 rounded-md bg-muted px-2 py-0.5 text-xs font-bold tabular-nums;
+}
+.reminder-item-icon {
   @apply flex size-7 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive [&>svg]:size-4;
+}
+.reminder-footnotes {
+  @apply mt-3 flex flex-col gap-1 border-t border-border pt-2 text-xs text-muted-foreground;
 }

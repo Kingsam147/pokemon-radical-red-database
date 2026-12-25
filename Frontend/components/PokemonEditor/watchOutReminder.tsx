@@ -1,7 +1,7 @@
 "use client"
 
 import { Bomb, Gauge, Magnet, Mountain, PackageX, ThumbsDown, TrendingUp, TriangleAlert } from "lucide-react"
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import ReminderPill from "@/components/PokemonEditor/reminderPill"
 
 const WATCH_OUT_FOR = [
   { label: "Explosion move", Icon: Bomb },
@@ -15,28 +15,11 @@ const WATCH_OUT_FOR = [
 
 export default function WatchOutReminder() {
   return (
-    <TooltipProvider>
-      <Tooltip delayDuration={100}>
-        <TooltipTrigger asChild>
-          <button type="button" className="watch-out-pill">
-            <TriangleAlert className="watch-out-pill-icon" aria-hidden="true" />
-            Things to Watch out for
-          </button>
-        </TooltipTrigger>
-        <TooltipContent side="right" sideOffset={8} className="watch-out-card bg-popover text-popover-foreground px-4 py-3 text-sm text-pretty">
-          <p className="watch-out-card-heading">AI will exhibit strange behavior if they have...</p>
-          <ul className="watch-out-list">
-            {WATCH_OUT_FOR.map((item) => (
-              <li key={item.label} className="watch-out-item">
-                <span className="watch-out-item-icon" aria-hidden="true">
-                  <item.Icon />
-                </span>
-                {item.label}
-              </li>
-            ))}
-          </ul>
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <ReminderPill
+      label="Things to Watch out for"
+      Icon={TriangleAlert}
+      heading="AI will exhibit strange behavior if they have..."
+      items={WATCH_OUT_FOR}
+    />
   )
 }

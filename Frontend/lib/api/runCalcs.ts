@@ -4,7 +4,7 @@ import { Hazards } from "@/lib/hooks/useBattleField";
 import { buildDamageCalcPayload, DamageCalcPayload } from "@/lib/api/misc"
 import { getCachedDamageCalc, setCachedDamageCalc, buildCalcCacheKey, clearDamageCalcCache } from "@/lib/cache/damageCalcCache"
 import type { TypeChart } from "@/lib/calc/radicalRedCalc"
-import { defaultMoveHits, moveHitRange, switchInMoveHits } from "@/lib/battle/switchInScore"
+import { calcMoveHits } from "@/lib/battle/switchInScore"
 
 // The calculator (and @smogon/calc's data with it) is its own chunk, fetched on the
 // first calculation rather than shipped in the initial page bundle. Once loaded,
@@ -118,6 +118,11 @@ export const countOpposingIntimidators = (
   }).length;
 };
 
+// Doubles KO markers need every move against both opposing actives, whichever one the
+// editor's damage display is aimed at. These results live under their own keys.
+export const markerResultKey = (player: 1 | 2, slotIndex: number, moveIndex: number, opposingSlot: number): string =>
+  `p${player}-${slotIndex}-move${moveIndex}-vs${opposingSlot}`;
+
 const buildCalcCandidate = (
   player: 1 | 2,
   slotIndex: number,
@@ -132,18 +137,18 @@ const buildCalcCandidate = (
   battleMode: "singles" | "doubles",
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
+  markerTarget?: number,
 ): CalcCandidate | null => {
   const defenderBench = player === 1 ? player2Bench : player1Bench;
-  const defenderIdx = resolveDefenderSlot(defenderBench, battleMode, targetSlot);
+  const defenderIdx = markerTarget ?? resolveDefenderSlot(defenderBench, battleMode, targetSlot);
   const defender = defenderBench[defenderIdx] ?? null;
   if (!defender || !pokemon.moveset[idx] || pokemon.moveset[idx].name === "None") return null;
 
   const moveKey = `p${player}-${slotIndex}`;
   const isCrit = moveCrits[moveKey]?.[idx] ?? false;
   const isZ = moveZPowered[moveKey]?.[idx] ?? false;
-  const resultKey = `p${player}-${slotIndex}-move${idx}`;
+  const resultKey = markerTarget === undefined ? `p${player}-${slotIndex}-move${idx}` : markerResultKey(player, slotIndex, idx, markerTarget);
   const move = pokemon.moveset[idx];
-  const moveHits = moveHitRange(move) ? (move.hits ?? defaultMoveHits(move, pokemon)) : undefined;
 
   const payload = buildDamageCalcPayload(
     pokemon,
@@ -151,7 +156,7 @@ const buildCalcCandidate = (
     { ...move, isCrit, isZ },
     buildField(player, p1Hazards, p2Hazards, activeEffects, battleMode),
     countOpposingIntimidators(defenderBench, battleMode, defenderIdx),
-    moveHits
+    calcMoveHits(move, pokemon)
   );
 
   return { resultKey, cacheKey: buildCalcCacheKey(payload), payload };
@@ -226,13 +231,14 @@ export const runAllCalcs = async (
   moveCrits: Record<string, boolean[]>,
   moveZPowered: Record<string, boolean[]>,
   setDamageResults: React.Dispatch<React.SetStateAction<Record<string, DamageResult | null>>>,
-  setCalcLoadingKeys?: React.Dispatch<React.SetStateAction<Set<string>>>
+  setCalcLoadingKeys?: React.Dispatch<React.SetStateAction<Set<string>>>,
+  markerTarget?: number
 ) => {
   const candidates: CalcCandidate[] = [];
   for (let idx = 0; idx < pokemon.moveset.length; idx++) {
     const candidate = buildCalcCandidate(
       player, slotIndex, idx, pokemon, targetSlot, player1Bench, player2Bench,
-      p1Hazards, p2Hazards, activeEffects, battleMode, moveCrits, moveZPowered
+      p1Hazards, p2Hazards, activeEffects, battleMode, moveCrits, moveZPowered, markerTarget
     );
     if (candidate) candidates.push(candidate);
   }
@@ -323,7 +329,7 @@ export const buildSwitchInCalcCandidates = (
         { ...move, isCrit: false, isZ: false },
         field,
         switchInSlot === SINGLES_ACTIVE_SLOT ? 0 : activeIntimidatorCount,
-        switchInMoveHits(move, attacker)
+        calcMoveHits(move, attacker)
       );
       candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });
     });

@@ -7,10 +7,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Button } from "@/components/ui/button"
-import { runCalc, runAllCalcs, resolveDefenderSlot } from "@/lib/api/runCalcs"
+import { runCalc, runAllCalcs, resolveDefenderSlot, markerResultKey } from "@/lib/api/runCalcs"
 import { TYPED_INPUT_DEBOUNCE_MS, typedCalcInputSignature, instantCalcInputSignature } from "@/lib/calc/calcInputSignature"
 import EffectivenessTooltip from "@/components/PokemonEditor/typePopup";
 import WatchOutReminder from "@/components/PokemonEditor/watchOutReminder";
+import ReminderPill from "@/components/PokemonEditor/reminderPill";
+import SwitchPredictionReminders from "@/components/PokemonEditor/switchPredictionReminders";
+import { ListOrdered, Shield, Swords } from "lucide-react";
+import {
+    RoleContext, RoleScoreLine, assignDoublesRole, assignSinglesRole, doublesDamageScoreLines,
+    doublesSupportScoreLines, moveTags, singlesRoleScoreLines,
+} from "@/lib/battle/aiRoles";
+import { DOUBLES_DAMAGE_FOOTNOTES, DOUBLES_SUPPORT_FOOTNOTES, SINGLES_FOOTNOTES } from "@/lib/battle/roleScoreTables";
 import {
     PokemonStats,
     PokemonMove,
@@ -30,6 +38,7 @@ import { activateSession, patchSession, saveSession } from "@/lib/api/session";
 import { buildMoveSelectorOptions } from "./moveSelectorOptions";
 import { EffectiveStats, StatModifier, getEffectiveStats, getStatModifiers, readFieldConditions } from "@/lib/battle/effectiveStats";
 import { defaultMoveHits, moveHitRange } from "@/lib/battle/switchInScore";
+import { DoublesMoveMarker, SinglesMarker, doublesMoveMarkers, singlesMoveMarkers } from "@/lib/battle/moveMarkers";
 import { MoveChanges, moveKey as moveOptionKey } from "@/lib/hooks/useBench";
 import { activeItemName } from "@/lib/utils/formatters";
 import "./pokemonEditor.css"
@@ -82,6 +91,86 @@ type Props = {
 const DOUBLES_ACTIVE_SLOTS = [0, 1]
 
 const BOOSTED_STAT_CLASS = "pokemon-editor-final-stat-boosted"
+
+type HpAdjustDirection = "decrease" | "increase"
+
+const SINGLES_MARKER_TITLES: Record<SinglesMarker, string> = {
+    green: "KOs in 1 hit (average roll)",
+    yellow: "Strongest move: 2 hits to KO (average roll)",
+    orange: "Strongest move: 3 hits to KO (average roll)",
+    red: "Strongest move: 4 or more hits to KO (average roll)",
+}
+
+const doublesMarkTitle = (mark: "green" | "yellow" | null, targetName: string): string => {
+    if (mark === "green") return `KOs ${targetName}`
+    if (mark === "yellow") return `Strongest move on ${targetName}`
+    return `No mark on ${targetName}`
+}
+
+interface RoleCard {
+    label: string
+    Icon: typeof Swords
+    tone: "red" | "blue"
+    lines: RoleScoreLine[]
+    footnotes: string[]
+}
+
+// The AI role of an enemy Pokemon and the score cards for the current battle mode.
+// Singles Role Scores and Doubles Support Moves only appear when something situational
+// applies; Damage Move Scoring always shows in doubles.
+const enemyRoleCards = (pokemon: Pokemon, isDoubles: boolean, context: RoleContext): { role: string, cards: RoleCard[] } => {
+    if (isDoubles) {
+        const role = assignDoublesRole(pokemon, context)
+        const cards: RoleCard[] = [
+            { label: "Damage Move Scoring", Icon: Swords, tone: "red", lines: doublesDamageScoreLines(role), footnotes: DOUBLES_DAMAGE_FOOTNOTES },
+        ]
+        const supportLines = doublesSupportScoreLines(pokemon, role, context)
+        if (supportLines) cards.push({ label: "Doubles Support Moves", Icon: Shield, tone: "blue", lines: supportLines, footnotes: role === "Setup attacker" ? DOUBLES_SUPPORT_FOOTNOTES : [] })
+        return { role, cards }
+    }
+    const role = assignSinglesRole(pokemon, context)
+    const singlesLines = singlesRoleScoreLines(pokemon, role, context)
+    const cards: RoleCard[] = singlesLines
+        ? [{ label: "Singles Role Scores", Icon: ListOrdered, tone: "blue", lines: singlesLines, footnotes: SINGLES_FOOTNOTES }]
+        : []
+    return { role, cards }
+}
+
+// The marker slot is always rendered, so every move button keeps the same width.
+function MoveMarkers({ singles, doubles, isDoubles, targetNames }: {
+    singles: SinglesMarker | null
+    doubles: DoublesMoveMarker | null
+    isDoubles: boolean
+    targetNames: [string, string]
+}) {
+    if (!isDoubles) {
+        return (
+            <span className="pokemon-editor-move-marker-slot">
+                {singles && <span className={`pokemon-editor-move-marker pokemon-editor-move-marker-${singles}`} title={SINGLES_MARKER_TITLES[singles]} aria-label={SINGLES_MARKER_TITLES[singles]} />}
+            </span>
+        )
+    }
+    if (!doubles) return <span className="pokemon-editor-move-marker-slot pokemon-editor-move-marker-slot-doubles" />
+    const titles = doubles.marks.map((mark, index) => doublesMarkTitle(mark, targetNames[index]))
+    if (doubles.spread) {
+        const label = `Spread move: ${titles.join(", ")}`
+        return (
+            <span className="pokemon-editor-move-marker-slot pokemon-editor-move-marker-slot-doubles">
+                <span className="pokemon-editor-move-marker pokemon-editor-move-marker-split" title={label} aria-label={label}>
+                    <span className={`pokemon-editor-move-marker-half pokemon-editor-move-marker-${doubles.marks[0] ?? "empty"}`} />
+                    <span className={`pokemon-editor-move-marker-half pokemon-editor-move-marker-${doubles.marks[1] ?? "empty"}`} />
+                </span>
+            </span>
+        )
+    }
+    return (
+        <span className="pokemon-editor-move-marker-slot pokemon-editor-move-marker-slot-doubles">
+            {doubles.marks.map((mark, index) => (
+                <span key={index} className={`pokemon-editor-move-marker pokemon-editor-move-marker-${mark ?? "empty"}`} title={titles[index]} aria-label={titles[index]} />
+            ))}
+        </span>
+    )
+}
 
 type BattleStatName = "Atk" | "Def" | "SpA" | "SpD" | "Spe"
 
@@ -209,6 +298,22 @@ export default function PokemonEditor({
         const percent = Math.max(0, Math.min(Number(text) || 0, 100));
         updatePokemonHp(player, slotIndex, Math.round((percent / 100) * pokemon.maxHp));
     };
+
+    // Adds or removes a percent of max HP. Reaching 0 HP faints the Pokemon; healing a
+    // fainted one brings it back as Healthy. Any other status is left alone.
+    const [hpAdjust, setHpAdjust] = useState<{ direction: HpAdjustDirection, amount: string }>({ direction: "decrease", amount: "" });
+    const applyHpAdjust = () => {
+        if (!pokemon) return;
+        const percent = Math.max(0, Math.min(Number(hpAdjust.amount) || 0, 100));
+        if (percent === 0) return;
+        const change = Math.round((percent / 100) * pokemon.maxHp);
+        const signedChange = hpAdjust.direction === "increase" ? change : -change;
+        const newHp = Math.max(0, Math.min(pokemon.currentHp + signedChange, pokemon.maxHp));
+        updatePokemonHp(player, slotIndex, newHp);
+        const isFainted = pokemon.status.name === "Fainted";
+        if (newHp === 0 && !isFainted) updatePokemonStatus(player, slotIndex, "Fainted");
+        if (newHp > 0 && isFainted) updatePokemonStatus(player, slotIndex, "Healthy");
+    };
     const [typeInteractions, setTypeInteractions] = useState({
         "immunities": [],
         "doubleResistances": [],
@@ -319,6 +424,28 @@ export default function PokemonEditor({
         return () => clearTimeout(timer);
     }, [instantCalcSignature, typedCalcSignature]);
 
+    // Doubles KO markers: every move against both opposing actives, whichever one the
+    // damage display is aimed at. Shared calc cache entries make the second pass cheap.
+    const markerCalcSignature = calcBattleMode === "doubles" ? [
+        instantCalcSignature,
+        typedCalcInputSignature(defenderBench[0] ?? null),
+        typedCalcInputSignature(defenderBench[1] ?? null),
+        typedCalcInputSignature(pokemon),
+        JSON.stringify(moveCrits[ownKey] ?? []),
+        JSON.stringify(moveZPowered[ownKey] ?? []),
+    ].join("|") : "";
+
+    useEffect(() => {
+        if (!pokemon || !markerCalcSignature) return;
+        const timer = setTimeout(() => {
+            DOUBLES_ACTIVE_SLOTS.forEach(opposingSlot => {
+                if (!defenderBench[opposingSlot]) return;
+                runAllCalcs(player, slotIndex, pokemon, targetSlot, player1Bench, player2Bench, p1Hazards, p2Hazards, activeEffects, calcBattleMode, moveCrits, moveZPowered, setDamageResults, undefined, opposingSlot)
+            });
+        }, TYPED_INPUT_DEBOUNCE_MS);
+        return () => clearTimeout(timer);
+    }, [markerCalcSignature]);
+
     const prevMoveStateRef = useRef<{
         name?: string;
         moveset?: PokemonMove[];
@@ -382,17 +509,56 @@ export default function PokemonEditor({
         return "pokemon-editor-health-bar-fill pokemon-editor-health-bar-low";
     };
 
+    const enemyRole = player !== 2 ? null : enemyRoleCards(pokemon, isDoubles, {
+        ownBench: player2Bench,
+        ownSlot: slotIndex,
+        opposingActives: isDoubles ? [player1Bench[0] ?? null, player1Bench[1] ?? null] : [player1Bench[0] ?? null],
+        opposingHazards: p1Hazards,
+        ownHazards: p2Hazards,
+        allMoveOptions,
+    });
+
+    const ownResults = pokemon.moveset.map((move, moveIdx) => damageResults[`p${player}-${slotIndex}-move${moveIdx}`]);
+    const singlesMarkers = isDoubles ? [] : singlesMoveMarkers(pokemon.moveset, ownResults);
+    const doublesMarkers = isDoubles
+        ? doublesMoveMarkers(pokemon.moveset, DOUBLES_ACTIVE_SLOTS.map(opposingSlot => defenderBench[opposingSlot]
+            ? pokemon.moveset.map((move, moveIdx) => damageResults[markerResultKey(player, slotIndex, moveIdx, opposingSlot)])
+            : []) as [typeof ownResults, typeof ownResults])
+        : [];
+    const markerTargetNames = DOUBLES_ACTIVE_SLOTS.map(opposingSlot => defenderBench[opposingSlot]?.name ?? `active ${opposingSlot + 1}`) as [string, string];
+
     return (
         <Card
             key={`${player}-${slotIndex}`}
             className={`pokemon-editor-card ${isDoubles ? "pokemon-editor-card-doubles" : "pokemon-editor-card-singles"}`}
         >
-            {player === 2 ?
-                <>
-                    <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
-                    <WatchOutReminder />
-                </>
-                : <p></p>
+            {enemyRole ?
+                <div className="pokemon-editor-card-header">
+                    <div className="pokemon-editor-score-line">
+                        <span className="pokemon-editor-role" title={`AI role: ${enemyRole.role}`}>{enemyRole.role}</span>
+                        <p className="pokemon-editor-switch-score">{`Switch-in Score: ${switchInScore ?? "–"}`}</p>
+                    </div>
+                    <div className="pokemon-editor-reminder-row">
+                        <WatchOutReminder />
+                        {enemyRole.cards.map((card) => (
+                            <ReminderPill
+                                key={card.label}
+                                label={card.label}
+                                Icon={card.Icon}
+                                tone={card.tone}
+                                items={card.lines.map((line) => ({ label: line.label, score: line.score }))}
+                                footnotes={card.footnotes}
+                            />
+                        ))}
+                    </div>
+                </div>
+                : (
+                    <div className="pokemon-editor-card-header">
+                        <div className="pokemon-editor-reminder-row">
+                            <SwitchPredictionReminders />
+                        </div>
+                    </div>
+                )
             }
             <div className={isDoubles ? "pokemon-editor-scroll-wrapper-doubles" : ""}>
                 <CardContent className="p-4">
@@ -585,7 +751,27 @@ export default function PokemonEditor({
                                     <span className="pokemon-editor-hp-max-label">/ {pokemon.maxHp}</span>
                                 </div>
 
+                                <div className="pokemon-editor-hp-percent-column">
+                                <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    title={pokemon.status.name === "Fainted" ? "Restore this Pokemon from fainted" : "Faint this Pokemon"}
+                                    className="pokemon-editor-faint-button"
+                                    onClick={() => faintPokemon(player, slotIndex)}
+                                >
+                                    {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
+                                </Button>
                                 <div className="pokemon-editor-hp-percent-section">
+                                    <select
+                                        aria-label="HP adjust direction"
+                                        title="Increase or decrease HP"
+                                        value={hpAdjust.direction}
+                                        onChange={(event) => setHpAdjust({ ...hpAdjust, direction: event.target.value as HpAdjustDirection })}
+                                        className="pokemon-editor-hp-adjust-direction"
+                                    >
+                                        <option value="decrease">−</option>
+                                        <option value="increase">+</option>
+                                    </select>
                                     <label htmlFor={`hp-percent-${player}-${slotIndex}`} className="sr-only">HP Percentage</label>
                                     <Input
                                         id={`hp-percent-${player}-${slotIndex}`}
@@ -605,15 +791,34 @@ export default function PokemonEditor({
                                         className="pokemon-editor-hp-percent-input"
                                     />
                                     <span className="pokemon-editor-hp-percent-label">%</span>
+                                    <div className="pokemon-editor-hp-adjust">
+                                        <Input
+                                            type="number"
+                                            aria-label="HP adjust percent"
+                                            title="Percent of max HP to add or remove"
+                                            placeholder="%"
+                                            min={0}
+                                            max={100}
+                                            step="any"
+                                            value={hpAdjust.amount}
+                                            onChange={(event) => setHpAdjust({ ...hpAdjust, amount: event.target.value })}
+                                            onKeyDown={(event) => {
+                                                if (event.key === "Enter") applyHpAdjust();
+                                            }}
+                                            className="pokemon-editor-hp-adjust-input"
+                                        />
+                                        <span className="pokemon-editor-hp-percent-label">%</span>
+                                    </div>
                                     <Button
                                         size="sm"
-                                        variant="destructive"
-                                        title={pokemon.status.name === "Fainted" ? "Restore this Pokemon from fainted" : "Faint this Pokemon"}
-                                        className="pokemon-editor-faint-button"
-                                        onClick={() => faintPokemon(player, slotIndex)}
+                                        variant="outline"
+                                        title="Apply the HP change"
+                                        className="pokemon-editor-hp-adjust-apply"
+                                        onClick={applyHpAdjust}
                                     >
-                                        {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
+                                        Apply
                                     </Button>
+                                </div>
                                 </div>
                             </div>
 
@@ -636,7 +841,9 @@ export default function PokemonEditor({
                             }
                             const result = damageResults[activeKey];
                             if (!result) return "Damage Rolls: —";
-                            return `Damage Rolls: (${result.damage.join(", ")})`;
+                            const rolls = `Damage Rolls: (${result.damage.join(", ")})`;
+                            if (result.averageDamage === undefined || !defender?.maxHp) return rolls;
+                            return `${rolls}  Avg: ${result.averageDamage} (${Math.round((result.averageDamage / defender.maxHp) * 100)}%)`;
                         })()}
                     </div>
 
@@ -716,16 +923,21 @@ export default function PokemonEditor({
                                             : accuracy != null && accuracy < 100
                                                 ? "pokemon-editor-move-button-mid-accuracy"
                                                 : "";
-                                        const moveNameClass = isStatus
+                                        const tags = moveTags(move, allMoveOptions);
+                                        const moveNameClass = tags.includes("entryHazard")
+                                            ? "pokemon-editor-move-name-hazard"
+                                            : tags.includes("statBoost")
+                                            ? "pokemon-editor-move-name-stat-boost"
+                                            : isStatus
                                             ? "pokemon-editor-move-name-status"
                                             : hasSecondary
                                                 ? "pokemon-editor-move-name-secondary"
                                                 : "pokemon-editor-move-name-default";
 
                                         return (
+                                            <div key={moveIdx} className="pokemon-editor-move-row">
                                             <button
                                                 type="button"
-                                                key={moveIdx}
                                                 title={`Calculate damage for ${move.name || `Move ${moveIdx + 1}`}`}
                                                 onClick={async () => {
                                                     const isSame = isSelected;
@@ -744,6 +956,13 @@ export default function PokemonEditor({
                                                     }
                                                 </span>
                                             </button>
+                                            <MoveMarkers
+                                                singles={singlesMarkers[moveIdx] ?? null}
+                                                doubles={doublesMarkers[moveIdx] ?? null}
+                                                isDoubles={isDoubles}
+                                                targetNames={markerTargetNames}
+                                            />
+                                            </div>
                                         );
                                     })}
                                 </div>

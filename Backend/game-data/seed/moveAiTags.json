@@ -1,0 +1,867 @@
+{
+  "acidarmor": [
+    "statBoost"
+  ],
+  "acupressure": [
+    "raisePartnerStats"
+  ],
+  "afteryou": [
+    "helpingHand"
+  ],
+  "agility": [
+    "statBoost"
+  ],
+  "allyswitch": [
+    "helpingHand"
+  ],
+  "amnesia": [
+    "statBoost"
+  ],
+  "anchorshot": [
+    "trapping"
+  ],
+  "aquastep": [
+    "statBoost"
+  ],
+  "aromatherapy": [
+    "cleric"
+  ],
+  "aromaticmist": [
+    "raisePartnerStats"
+  ],
+  "attract": [
+    "statusMove"
+  ],
+  "aurawheel": [
+    "statBoost"
+  ],
+  "auroraveil": [
+    "auroraVeil"
+  ],
+  "autotomize": [
+    "statBoost"
+  ],
+  "babydolleyes": [
+    "statusMove"
+  ],
+  "banefulbunker": [
+    "protect"
+  ],
+  "barrier": [
+    "statBoost"
+  ],
+  "batonpass": [
+    "batonPass"
+  ],
+  "bestow": [
+    "statusMove"
+  ],
+  "bind": [
+    "trapping"
+  ],
+  "block": [
+    "statusMove",
+    "trapping"
+  ],
+  "bulkup": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "bulldoze": [
+    "speedDrop"
+  ],
+  "burningbulwark": [
+    "protect"
+  ],
+  "calmmind": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "captivate": [
+    "statusMove"
+  ],
+  "charge": [
+    "statBoost"
+  ],
+  "chargebeam": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "charm": [
+    "statusMove"
+  ],
+  "chillyreception": [
+    "pivot",
+    "weather"
+  ],
+  "circlethrow": [
+    "forceSwitch"
+  ],
+  "clamp": [
+    "trapping"
+  ],
+  "clangoroussoul": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "clangoroussoulblaze": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "clearsmog": [
+    "clearSmog"
+  ],
+  "coaching": [
+    "raisePartnerStats"
+  ],
+  "coil": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "comeuppance": [
+    "counter"
+  ],
+  "confide": [
+    "statusMove"
+  ],
+  "confuseray": [
+    "statusMove"
+  ],
+  "conversion2": [
+    "statusMove"
+  ],
+  "corrosivegas": [
+    "statusMove"
+  ],
+  "cosmicpower": [
+    "statBoost"
+  ],
+  "cottonguard": [
+    "statBoost"
+  ],
+  "cottonspore": [
+    "speedDrop",
+    "statusMove"
+  ],
+  "counter": [
+    "counter"
+  ],
+  "curse": [
+    "statusMove"
+  ],
+  "darkvoid": [
+    "statusMove",
+    "sleep"
+  ],
+  "decorate": [
+    "raisePartnerStats"
+  ],
+  "defendorder": [
+    "statBoost"
+  ],
+  "defensecurl": [
+    "statBoost"
+  ],
+  "defog": [
+    "statusMove"
+  ],
+  "detect": [
+    "protect"
+  ],
+  "disable": [
+    "statusMove"
+  ],
+  "doodle": [
+    "statusMove"
+  ],
+  "doubleteam": [
+    "statBoost"
+  ],
+  "dragondance": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "dragontail": [
+    "forceSwitch"
+  ],
+  "drumbeating": [
+    "speedDrop"
+  ],
+  "eerieimpulse": [
+    "statusMove"
+  ],
+  "electrify": [
+    "statusMove"
+  ],
+  "electroweb": [
+    "speedDrop"
+  ],
+  "embargo": [
+    "statusMove"
+  ],
+  "encore": [
+    "statusMove"
+  ],
+  "entrainment": [
+    "statusMove"
+  ],
+  "esperwing": [
+    "statBoost"
+  ],
+  "extremeevoboost": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "fairylock": [
+    "trapping"
+  ],
+  "fakeout": [
+    "fakeOut"
+  ],
+  "faketears": [
+    "statusMove"
+  ],
+  "featherdance": [
+    "statusMove"
+  ],
+  "filletaway": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "firespin": [
+    "trapping"
+  ],
+  "flamecharge": [
+    "statBoost"
+  ],
+  "flash": [
+    "statusMove"
+  ],
+  "flatter": [
+    "statusMove"
+  ],
+  "flipturn": [
+    "pivot"
+  ],
+  "floralhealing": [
+    "healPartner"
+  ],
+  "followme": [
+    "redirection"
+  ],
+  "foresight": [
+    "statusMove"
+  ],
+  "forestscurse": [
+    "statusMove"
+  ],
+  "gastroacid": [
+    "statusMove"
+  ],
+  "gearup": [
+    "raisePartnerStats"
+  ],
+  "geomancy": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "glaciate": [
+    "speedDrop"
+  ],
+  "glare": [
+    "statusMove"
+  ],
+  "grasswhistle": [
+    "statusMove",
+    "sleep"
+  ],
+  "growl": [
+    "statusMove"
+  ],
+  "growth": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "guardsplit": [
+    "statusMove"
+  ],
+  "guardswap": [
+    "statusMove"
+  ],
+  "hail": [
+    "weather"
+  ],
+  "harden": [
+    "statBoost"
+  ],
+  "haze": [
+    "haze"
+  ],
+  "healbell": [
+    "cleric"
+  ],
+  "healblock": [
+    "statusMove"
+  ],
+  "healorder": [
+    "recovery"
+  ],
+  "healpulse": [
+    "healPartner"
+  ],
+  "heartswap": [
+    "statusMove"
+  ],
+  "helpinghand": [
+    "helpingHand"
+  ],
+  "honeclaws": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "howl": [
+    "statBoost",
+    "offensiveBoost",
+    "raisePartnerStats"
+  ],
+  "hypnosis": [
+    "statusMove",
+    "sleep"
+  ],
+  "icywind": [
+    "speedDrop"
+  ],
+  "infestation": [
+    "trapping"
+  ],
+  "instruct": [
+    "helpingHand"
+  ],
+  "irondefense": [
+    "statBoost"
+  ],
+  "jawlock": [
+    "trapping"
+  ],
+  "junglehealing": [
+    "recovery",
+    "healPartner"
+  ],
+  "kinesis": [
+    "statusMove"
+  ],
+  "kingsshield": [
+    "protect"
+  ],
+  "leechseed": [
+    "statusMove"
+  ],
+  "leer": [
+    "statusMove"
+  ],
+  "lifedew": [
+    "healPartner"
+  ],
+  "lightscreen": [
+    "screens"
+  ],
+  "lockon": [
+    "statusMove"
+  ],
+  "lovelykiss": [
+    "statusMove",
+    "sleep"
+  ],
+  "lowsweep": [
+    "speedDrop"
+  ],
+  "luckychant": [
+    "safeguardMistLuckyChant"
+  ],
+  "lunarblessing": [
+    "recovery",
+    "healPartner"
+  ],
+  "magicpowder": [
+    "statusMove"
+  ],
+  "magmastorm": [
+    "trapping"
+  ],
+  "magneticflux": [
+    "raisePartnerStats"
+  ],
+  "maxguard": [
+    "protect"
+  ],
+  "meanlook": [
+    "statusMove",
+    "trapping"
+  ],
+  "meditate": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "mefirst": [
+    "statusMove"
+  ],
+  "memento": [
+    "statusMove"
+  ],
+  "metalburst": [
+    "counter"
+  ],
+  "metalsound": [
+    "statusMove"
+  ],
+  "milkdrink": [
+    "recovery"
+  ],
+  "mimic": [
+    "statusMove"
+  ],
+  "mindreader": [
+    "statusMove"
+  ],
+  "minimize": [
+    "statBoost"
+  ],
+  "miracleeye": [
+    "statusMove"
+  ],
+  "mirrorcoat": [
+    "counter"
+  ],
+  "mirrormove": [
+    "statusMove"
+  ],
+  "mist": [
+    "safeguardMistLuckyChant"
+  ],
+  "moonlight": [
+    "recovery"
+  ],
+  "morningsun": [
+    "recovery"
+  ],
+  "mudshot": [
+    "speedDrop"
+  ],
+  "mysticalpower": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "nastyplot": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "naturepower": [
+    "statusMove"
+  ],
+  "nightmare": [
+    "statusMove"
+  ],
+  "nobleroar": [
+    "statusMove"
+  ],
+  "noretreat": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "obstruct": [
+    "protect"
+  ],
+  "octazooka": [
+    "speedDrop"
+  ],
+  "octolock": [
+    "statusMove",
+    "trapping"
+  ],
+  "odorsleuth": [
+    "statusMove"
+  ],
+  "painsplit": [
+    "statusMove"
+  ],
+  "partingshot": [
+    "statusMove",
+    "pivot"
+  ],
+  "playnice": [
+    "statusMove"
+  ],
+  "poisongas": [
+    "statusMove"
+  ],
+  "poisonpowder": [
+    "statusMove"
+  ],
+  "pollenpuff": [
+    "healPartner"
+  ],
+  "pounce": [
+    "speedDrop"
+  ],
+  "powder": [
+    "statusMove"
+  ],
+  "powersplit": [
+    "statusMove"
+  ],
+  "powerswap": [
+    "statusMove"
+  ],
+  "poweruppunch": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "protect": [
+    "protect"
+  ],
+  "psychoshift": [
+    "statusMove"
+  ],
+  "psychup": [
+    "statusMove"
+  ],
+  "psyshieldbash": [
+    "statBoost"
+  ],
+  "purify": [
+    "statusMove"
+  ],
+  "pursuit": [
+    "pursuit"
+  ],
+  "quash": [
+    "statusMove"
+  ],
+  "quickguard": [
+    "wideQuickGuard"
+  ],
+  "quiverdance": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "ragepowder": [
+    "redirection"
+  ],
+  "raindance": [
+    "weather"
+  ],
+  "rapidspin": [
+    "statBoost"
+  ],
+  "recover": [
+    "recovery"
+  ],
+  "reflect": [
+    "screens"
+  ],
+  "reflecttype": [
+    "statusMove"
+  ],
+  "rest": [
+    "recovery"
+  ],
+  "roar": [
+    "forceSwitch"
+  ],
+  "rockpolish": [
+    "statBoost"
+  ],
+  "rocktomb": [
+    "speedDrop"
+  ],
+  "roleplay": [
+    "statusMove"
+  ],
+  "roost": [
+    "recovery"
+  ],
+  "safeguard": [
+    "safeguardMistLuckyChant"
+  ],
+  "sandattack": [
+    "statusMove"
+  ],
+  "sandstorm": [
+    "weather"
+  ],
+  "sandtomb": [
+    "trapping"
+  ],
+  "scaleshot": [
+    "statBoost"
+  ],
+  "scaryface": [
+    "speedDrop",
+    "statusMove"
+  ],
+  "screech": [
+    "statusMove"
+  ],
+  "sharpen": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "shellsmash": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "shelter": [
+    "statBoost"
+  ],
+  "shiftgear": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "shoreup": [
+    "recovery"
+  ],
+  "silktrap": [
+    "protect"
+  ],
+  "simplebeam": [
+    "statusMove"
+  ],
+  "sing": [
+    "statusMove",
+    "sleep"
+  ],
+  "sketch": [
+    "statusMove"
+  ],
+  "skillswap": [
+    "statusMove"
+  ],
+  "slackoff": [
+    "recovery"
+  ],
+  "sleeppowder": [
+    "statusMove",
+    "sleep"
+  ],
+  "smackdown": [
+    "smackDown"
+  ],
+  "smokescreen": [
+    "statusMove"
+  ],
+  "snaptrap": [
+    "trapping"
+  ],
+  "snowscape": [
+    "weather"
+  ],
+  "soak": [
+    "statusMove"
+  ],
+  "softboiled": [
+    "recovery"
+  ],
+  "speedswap": [
+    "statusMove"
+  ],
+  "spicyextract": [
+    "statusMove"
+  ],
+  "spiderweb": [
+    "statusMove",
+    "trapping"
+  ],
+  "spikes": [
+    "entryHazard"
+  ],
+  "spikyshield": [
+    "protect"
+  ],
+  "spiritshackle": [
+    "trapping"
+  ],
+  "spite": [
+    "statusMove"
+  ],
+  "spore": [
+    "statusMove",
+    "sleep"
+  ],
+  "spotlight": [
+    "statusMove",
+    "redirection"
+  ],
+  "stealthrock": [
+    "entryHazard",
+    "stealthRock"
+  ],
+  "stickyweb": [
+    "entryHazard"
+  ],
+  "strengthsap": [
+    "recovery"
+  ],
+  "stringshot": [
+    "speedDrop",
+    "statusMove"
+  ],
+  "stunspore": [
+    "statusMove"
+  ],
+  "sunnyday": [
+    "weather"
+  ],
+  "supersonic": [
+    "statusMove"
+  ],
+  "swagger": [
+    "statusMove"
+  ],
+  "sweetkiss": [
+    "statusMove"
+  ],
+  "sweetscent": [
+    "statusMove"
+  ],
+  "switcheroo": [
+    "statusMove"
+  ],
+  "swordsdance": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "synthesis": [
+    "recovery"
+  ],
+  "tailglow": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "tailwhip": [
+    "statusMove"
+  ],
+  "tailwind": [
+    "tailwind"
+  ],
+  "tarshot": [
+    "speedDrop",
+    "statusMove"
+  ],
+  "taunt": [
+    "statusMove",
+    "taunt"
+  ],
+  "tearfullook": [
+    "statusMove"
+  ],
+  "teeterdance": [
+    "statusMove"
+  ],
+  "telekinesis": [
+    "statusMove"
+  ],
+  "teleport": [
+    "pivot"
+  ],
+  "thousandarrows": [
+    "smackDown"
+  ],
+  "thousandwaves": [
+    "trapping"
+  ],
+  "thundercage": [
+    "trapping"
+  ],
+  "thunderwave": [
+    "statusMove"
+  ],
+  "tickle": [
+    "statusMove"
+  ],
+  "topsyturvy": [
+    "statusMove"
+  ],
+  "torchsong": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "torment": [
+    "statusMove"
+  ],
+  "toxic": [
+    "statusMove",
+    "toxic"
+  ],
+  "toxicspikes": [
+    "entryHazard"
+  ],
+  "toxicthread": [
+    "speedDrop",
+    "statusMove"
+  ],
+  "trailblaze": [
+    "statBoost"
+  ],
+  "transform": [
+    "statusMove"
+  ],
+  "trick": [
+    "statusMove"
+  ],
+  "trickortreat": [
+    "statusMove"
+  ],
+  "trickroom": [
+    "trickRoom"
+  ],
+  "uturn": [
+    "pivot"
+  ],
+  "venomdrench": [
+    "statusMove"
+  ],
+  "victorydance": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "voltswitch": [
+    "pivot"
+  ],
+  "whirlpool": [
+    "trapping"
+  ],
+  "whirlwind": [
+    "forceSwitch"
+  ],
+  "wideguard": [
+    "wideQuickGuard"
+  ],
+  "willowisp": [
+    "statusMove",
+    "willOWisp"
+  ],
+  "wish": [
+    "recovery",
+    "cleric"
+  ],
+  "withdraw": [
+    "statBoost"
+  ],
+  "workup": [
+    "statBoost",
+    "offensiveBoost"
+  ],
+  "worryseed": [
+    "statusMove"
+  ],
+  "wrap": [
+    "trapping"
+  ],
+  "yawn": [
+    "statusMove",
+    "sleep"
+  ],
+  "forbiddenspell": [
+    "statusMove"
+  ]
+}
