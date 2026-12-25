@@ -331,21 +331,21 @@ describe("switch-in calcs (singles)", () => {
     expect(calculateDamage).toHaveBeenCalledTimes(1)
   })
 
-  test("a random-hit-count move is calculated at its fewest hits, cached apart from the editor's calc", async () => {
+  test("with no hits picked, the switch-in calc uses the same hit count as the editor's calc", async () => {
     const attacker = buildPokemon("Switchin-Attacker-E", ["Tackle"])
     attacker.moveset = [{ name: "Bullet Seed", basePower: 25, type: "Grass", category: "Physical", multihit: [2, 5] }]
     const enemy = buildPokemon("Switchin-Enemy-E", ["None"])
     const args = commonArgs(attacker, enemy)
 
     const switchInCandidate = buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])[0]
-    expect(switchInCandidate.payload.moveHits).toBe(2)
+    expect(switchInCandidate.payload.moveHits).toBe(3)
 
     await runCalc(1, 0, 0, attacker, 0, args.player1Bench, args.player2Bench, noHazards, noHazards, [], "singles", {}, {}, vi.fn())
     const editorPayload = vi.mocked(calculateDamage).mock.calls[0][0]
     expect(editorPayload.moveHits).toBe(3)
   })
 
-  test("the editor calc uses the hit count picked in the hits dropdown, and the switch-in score ignores it", async () => {
+  test("the hit count picked in the hits dropdown drives both the editor calc and the switch-in score", async () => {
     const attacker = buildPokemon("Switchin-Attacker-G", ["Tackle"])
     attacker.moveset = [{ name: "Bullet Seed", basePower: 25, type: "Grass", category: "Physical", multihit: [2, 5], hits: 5 }]
     const enemy = buildPokemon("Switchin-Enemy-G", ["None"])
@@ -353,7 +353,7 @@ describe("switch-in calcs (singles)", () => {
 
     await runCalc(1, 0, 0, attacker, 0, args.player1Bench, args.player2Bench, noHazards, noHazards, [], "singles", {}, {}, vi.fn())
     expect(vi.mocked(calculateDamage).mock.calls.at(-1)?.[0].moveHits).toBe(5)
-    expect(buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])[0].payload.moveHits).toBe(2)
+    expect(buildSwitchInCalcCandidates(attacker, [enemy], noHazards, noHazards, [])[0].payload.moveHits).toBe(5)
   })
 
   test("with no hits picked, a Skill Link attacker's editor calc lands every hit", async () => {

@@ -40,15 +40,10 @@ export const defaultMoveHits = (move: PokemonMove, attacker: Pokemon): number | 
   return Math.min(range.minimum + 1, range.maximum)
 }
 
-// Switch-in scoring assumes a random-hit-count move lands its fewest hits. Skill Link
-// always hits the maximum and Loaded Dice never hits fewer than 4.
-export const switchInMoveHits = (move: PokemonMove, attacker: Pokemon): number | undefined => {
-  const range = moveHitRange(move)
-  if (!range) return undefined
-  if (attacker.ability?.name === "Skill Link") return range.maximum
-  if (activeItemName(attacker) === "Loaded Dice") return Math.min(LOADED_DICE_MINIMUM_HITS, range.maximum)
-  return range.minimum
-}
+// The hit count every calculation uses, switch-in scores included: the one picked in the
+// editor's hits dropdown, or the dropdown's default when none was picked.
+export const calcMoveHits = (move: PokemonMove, attacker: Pokemon): number | undefined =>
+  moveHitRange(move) ? (move.hits ?? defaultMoveHits(move, attacker)) : undefined
 
 // The switch-in walls the attacker when its defenses meet or beat every offensive stat
 // the attacker actually uses: Def vs Atk if it has a physical move, SpD vs SpA if it has

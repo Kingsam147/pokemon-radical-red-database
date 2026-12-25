@@ -4,7 +4,7 @@ import { Hazards } from "@/lib/hooks/useBattleField";
 import { buildDamageCalcPayload, DamageCalcPayload } from "@/lib/api/misc"
 import { getCachedDamageCalc, setCachedDamageCalc, buildCalcCacheKey, clearDamageCalcCache } from "@/lib/cache/damageCalcCache"
 import type { TypeChart } from "@/lib/calc/radicalRedCalc"
-import { defaultMoveHits, moveHitRange, switchInMoveHits } from "@/lib/battle/switchInScore"
+import { calcMoveHits } from "@/lib/battle/switchInScore"
 
 // The calculator (and @smogon/calc's data with it) is its own chunk, fetched on the
 // first calculation rather than shipped in the initial page bundle. Once loaded,
@@ -143,7 +143,6 @@ const buildCalcCandidate = (
   const isZ = moveZPowered[moveKey]?.[idx] ?? false;
   const resultKey = `p${player}-${slotIndex}-move${idx}`;
   const move = pokemon.moveset[idx];
-  const moveHits = moveHitRange(move) ? (move.hits ?? defaultMoveHits(move, pokemon)) : undefined;
 
   const payload = buildDamageCalcPayload(
     pokemon,
@@ -151,7 +150,7 @@ const buildCalcCandidate = (
     { ...move, isCrit, isZ },
     buildField(player, p1Hazards, p2Hazards, activeEffects, battleMode),
     countOpposingIntimidators(defenderBench, battleMode, defenderIdx),
-    moveHits
+    calcMoveHits(move, pokemon)
   );
 
   return { resultKey, cacheKey: buildCalcCacheKey(payload), payload };
@@ -323,7 +322,7 @@ export const buildSwitchInCalcCandidates = (
         { ...move, isCrit: false, isZ: false },
         field,
         switchInSlot === SINGLES_ACTIVE_SLOT ? 0 : activeIntimidatorCount,
-        switchInMoveHits(move, attacker)
+        calcMoveHits(move, attacker)
       );
       candidates.push({ resultKey: switchInCalcKey(switchInSlot, moveIndex), cacheKey: buildCalcCacheKey(payload), payload });
     });
