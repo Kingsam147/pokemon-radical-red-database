@@ -762,25 +762,6 @@ export default function PokemonEditor({
                                     {pokemon.status.name === "Fainted" ? "Unfaint" : "Faint"}
                                 </Button>
                                 <div className="pokemon-editor-hp-percent-section">
-                                    <label htmlFor={`hp-percent-${player}-${slotIndex}`} className="sr-only">HP Percentage</label>
-                                    <Input
-                                        id={`hp-percent-${player}-${slotIndex}`}
-                                        type="number"
-                                        title="HP Percentage (0-100)"
-                                        placeholder="%"
-                                        value={activePercentDraft ?? Math.round((pokemon.currentHp / pokemon.maxHp) * 100)}
-                                        onChange={(e) => {
-                                            const text = e.target.value;
-                                            setPercentDraft({ pokemonName: pokemon.name, text });
-                                            if (percentTimerRef.current) clearTimeout(percentTimerRef.current);
-                                            percentTimerRef.current = setTimeout(() => commitPercentDraft(text), TYPED_INPUT_DEBOUNCE_MS);
-                                        }}
-                                        onBlur={() => {
-                                            if (activePercentDraft !== null) commitPercentDraft(activePercentDraft);
-                                        }}
-                                        className="pokemon-editor-hp-percent-input"
-                                    />
-                                    <span className="pokemon-editor-hp-percent-label">%</span>
                                     <div className="pokemon-editor-hp-adjust">
                                         <select
                                             aria-label="HP adjust direction"
@@ -808,16 +789,35 @@ export default function PokemonEditor({
                                             className="pokemon-editor-hp-adjust-input"
                                         />
                                         <span className="pokemon-editor-hp-percent-label">%</span>
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            title="Apply the HP change"
-                                            className="pokemon-editor-hp-adjust-apply"
-                                            onClick={applyHpAdjust}
-                                        >
-                                            Apply
-                                        </Button>
                                     </div>
+                                    <label htmlFor={`hp-percent-${player}-${slotIndex}`} className="sr-only">HP Percentage</label>
+                                    <Input
+                                        id={`hp-percent-${player}-${slotIndex}`}
+                                        type="number"
+                                        title="HP Percentage (0-100)"
+                                        placeholder="%"
+                                        value={activePercentDraft ?? Math.round((pokemon.currentHp / pokemon.maxHp) * 100)}
+                                        onChange={(e) => {
+                                            const text = e.target.value;
+                                            setPercentDraft({ pokemonName: pokemon.name, text });
+                                            if (percentTimerRef.current) clearTimeout(percentTimerRef.current);
+                                            percentTimerRef.current = setTimeout(() => commitPercentDraft(text), TYPED_INPUT_DEBOUNCE_MS);
+                                        }}
+                                        onBlur={() => {
+                                            if (activePercentDraft !== null) commitPercentDraft(activePercentDraft);
+                                        }}
+                                        className="pokemon-editor-hp-percent-input"
+                                    />
+                                    <span className="pokemon-editor-hp-percent-label">%</span>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        title="Apply the HP change"
+                                        className="pokemon-editor-hp-adjust-apply"
+                                        onClick={applyHpAdjust}
+                                    >
+                                        Apply
+                                    </Button>
                                 </div>
                                 </div>
                             </div>

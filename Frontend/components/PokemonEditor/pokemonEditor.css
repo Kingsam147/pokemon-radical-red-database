@@ -197,7 +197,7 @@
   @apply flex-1 flex flex-col gap-1;
 }
 .pokemon-editor-hp-inputs-row {
-  @apply flex items-center justify-between text-xs;
+  @apply flex items-end justify-between text-xs;
 }
 .pokemon-editor-hp-current-section {
   @apply flex items-center gap-1;
