@@ -236,7 +236,7 @@
   @apply text-muted-foreground font-bold;
 }
 .pokemon-editor-faint-button {
-  @apply h-6 w-14 px-0 text-[10px] font-bold cursor-pointer transition-all duration-200 hover:bg-red-700 hover:scale-105 active:scale-95;
+  @apply h-6 w-16 px-0 text-[10px] font-bold cursor-pointer transition-all duration-200 hover:bg-red-700 hover:scale-105 active:scale-95;
 }
 .pokemon-editor-health-bar-wrapper {
   @apply h-2 w-full bg-gray-100 rounded-full overflow-hidden border border-gray-300 mb-3;
