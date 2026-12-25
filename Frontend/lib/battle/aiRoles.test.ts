@@ -5,6 +5,7 @@ import {
   RoleContext, assignDoublesRole, assignSinglesRole, doublesDamageScoreLines, doublesSupportScoreLines,
   moveTags, singlesRoleScoreLines,
 } from "@/lib/battle/aiRoles"
+import { DOUBLES_DAMAGE_SCORES, DOUBLES_SUPPORT_SCORES, RoleScore, SINGLES_ROLE_SCORES } from "@/lib/battle/roleScoreTables"
 
 const noHazards: Hazards = {
   spikes: 0, tSpikes: 0, sRock: false, reflect: false, lightScreen: false, protect: false, stickyWebs: false,
@@ -188,5 +189,17 @@ describe("moveTags", () => {
     expect(moveTags({ name: "Icy Wind" }, options)).toEqual(["speedDrop"])
     expect(moveTags({ name: "Icy Wind", aiTags: ["protect"] }, options)).toEqual(["protect"])
     expect(moveTags({ name: "Tackle" }, options)).toEqual([])
+  })
+})
+
+describe("role score table text", () => {
+  test("every score reads as a plain +x, never with a trailing \" + boost\"", () => {
+    const tables: Record<string, Partial<Record<string, RoleScore>>>[] = [SINGLES_ROLE_SCORES, DOUBLES_DAMAGE_SCORES, DOUBLES_SUPPORT_SCORES]
+    const texts = tables
+      .flatMap((table) => Object.values(table))
+      .flatMap((row) => Object.values(row ?? {}))
+      .map((score) => score?.text ?? "")
+    expect(texts.length).toBeGreaterThan(0)
+    expect(texts.filter((text) => text.includes("+ boost"))).toEqual([])
   })
 })

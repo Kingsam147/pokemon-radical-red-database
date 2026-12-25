@@ -1,7 +1,7 @@
 // Generated from the "Radical Red role score tables" spreadsheets (Singles, Doubles
 // damage, Doubles support). Scores are written plus first; a blank cell is left out and a
-// "None" doubles damage score counts as 0. sortValue orders a card highest first: the
-// largest score an entry can give, with "+ boost" formulas just above their base number.
+// "None" doubles damage score counts as 0, and "+ boost" formulas show only their base
+// number. sortValue orders a card highest first: the largest score an entry can give.
 
 export interface RoleScore {
   text: string
@@ -43,7 +43,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Slow KO": { text: "+8", sortValue: 8 },
     "Fake Out (first turn / after)": { text: "+8 / -10", sortValue: 8 },
     "Taunt (if you have a status move)": { text: "+8 or more", sortValue: 8 },
-    "Stat-boosting move": { text: "+3 + boost", sortValue: 3.5 },
+    "Stat-boosting move": { text: "+3", sortValue: 3 },
     "U-turn, Volt Switch, Flip Turn (good time to pivot)": { text: "+3", sortValue: 3 },
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
@@ -60,12 +60,12 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Slow KO": { text: "+6 or +8", sortValue: 8 },
     "Fake Out (first turn / after)": { text: "+8 / -10", sortValue: 8 },
     "Taunt (if you have a status move)": { text: "+8 or more", sortValue: 8 },
-    "Stat-boosting move": { text: "+3 + boost", sortValue: 3.5 },
+    "Stat-boosting move": { text: "+3", sortValue: 3 },
     "U-turn, Volt Switch, Flip Turn (good time to pivot)": { text: "+9", sortValue: 9 },
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
     "Toxic (if you can be poisoned)": { text: "+4, if you can't 2HKO it", sortValue: 4 },
-    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+3 + boost, if you can't 2HKO it", sortValue: 3.5 },
+    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+3, if you can't 2HKO it", sortValue: 3 },
     "Strongest attack, no KO": { text: "+2", sortValue: 2 },
     "Pursuit (you're predicted to switch)": { text: "+3", sortValue: 3 },
     "Sleep moves and Yawn (80%+ accuracy)": { text: "+7 to +9", sortValue: 9 },
@@ -83,7 +83,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
     "Toxic (if you can be poisoned)": { text: "+5", sortValue: 5 },
-    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+4 + boost", sortValue: 4.5 },
+    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+4", sortValue: 4 },
     "Strongest attack, no KO": { text: "+2", sortValue: 2 },
     "Pursuit (you're predicted to switch)": { text: "+3", sortValue: 3 },
     "Sleep moves and Yawn (80%+ accuracy)": { text: "+7 to +9", sortValue: 9 },
@@ -101,7 +101,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
     "Toxic (if you can be poisoned)": { text: "+4", sortValue: 4 },
-    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+3 + boost", sortValue: 3.5 },
+    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+3", sortValue: 3 },
     "Strongest attack, no KO": { text: "+2", sortValue: 2 },
     "Smack Down on an airborne target (50% chance)": { text: "+3", sortValue: 3 },
     "Healing (full HP / 90%+)": { text: "-10 / -9", sortValue: -9 },
@@ -133,7 +133,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
     "Toxic (if you can be poisoned)": { text: "+4", sortValue: 4 },
-    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+3 + boost", sortValue: 3.5 },
+    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+3", sortValue: 3 },
     "Strongest attack, no KO": { text: "+2", sortValue: 2 },
     "Smack Down on an airborne target (50% chance)": { text: "+3", sortValue: 3 },
     "Healing (full HP / 90%+)": { text: "-10 / -9", sortValue: -9 },
@@ -149,7 +149,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
     "Toxic (if you can be poisoned)": { text: "+3", sortValue: 3 },
-    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+2 + boost", sortValue: 2.5 },
+    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+2", sortValue: 2 },
     "Strongest attack, no KO": { text: "+2", sortValue: 2 },
     "Smack Down on an airborne target (50% chance)": { text: "+3", sortValue: 3 },
     "Healing (full HP / 90%+)": { text: "-10 / -9", sortValue: -9 },
@@ -165,7 +165,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Set hazard (50% chance of -10 if I have a rapid spinner/defogger/Magic Coat)": { text: "+6", sortValue: 6 },
     "Speed-lowering attack (if applicable)": { text: "+3", sortValue: 3 },
     "Toxic (if you can be poisoned)": { text: "+5", sortValue: 5 },
-    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+4 + boost", sortValue: 4.5 },
+    "Status move (assumed: status conditions and disruption, e.g. Toxic, Thunder Wave; not setup, hazards or healing)": { text: "+4", sortValue: 4 },
     "Strongest attack, no KO": { text: "+2", sortValue: 2 },
     "Smack Down on an airborne target (50% chance)": { text: "+3", sortValue: 3 },
     "Healing (full HP / 90%+)": { text: "-10 / -9", sortValue: -9 },
@@ -397,7 +397,7 @@ export const DOUBLES_SUPPORT_SCORES: Record<DoublesRole, Partial<Record<DoublesS
 }
 
 export const SINGLES_FOOTNOTES = [
-  "Points are added to a move's starting score of 100. \"Boost\" is a value set by the move (Toxic's is 1).",
+  "Points are added to a move's starting score of 100.",
   "Stat boosts score this way only when boosting is a good idea.",
 ]
 
