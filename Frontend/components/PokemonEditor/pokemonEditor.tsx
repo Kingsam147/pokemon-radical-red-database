@@ -313,6 +313,7 @@ export default function PokemonEditor({
         const isFainted = pokemon.status.name === "Fainted";
         if (newHp === 0 && !isFainted) updatePokemonStatus(player, slotIndex, "Fainted");
         if (newHp > 0 && isFainted) updatePokemonStatus(player, slotIndex, "Healthy");
+        setHpAdjust({...hpAdjust, amount: "" });
     };
     const [typeInteractions, setTypeInteractions] = useState({
         "immunities": [],
