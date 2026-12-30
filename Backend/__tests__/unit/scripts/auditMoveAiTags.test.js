@@ -35,4 +35,19 @@ describe('unsupportedTags', () => {
     const fakeOut = { category: 'Physical' };
     expect(unsupportedTags(fakeOut, ['fakeOut'])).toEqual([]);
   });
+
+  test('accepts speedDrop at the 50% chance boundary', () => {
+    const move = { category: 'Physical', secondary: { chance: 50, boosts: { spe: -1 } } };
+    expect(unsupportedTags(move, ['speedDrop'])).toEqual([]);
+  });
+
+  test('flags speedDrop below the 50% chance threshold', () => {
+    const move = { category: 'Physical', secondary: { chance: 49, boosts: { spe: -1 } } };
+    expect(unsupportedTags(move, ['speedDrop'])).toEqual(['speedDrop']);
+  });
+
+  test('accepts recovery on a draining attack (Giga Drain)', () => {
+    const gigaDrain = { category: 'Special', drain: [1, 2] };
+    expect(unsupportedTags(gigaDrain, ['recovery'])).toEqual([]);
+  });
 });

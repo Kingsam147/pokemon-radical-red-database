@@ -39,7 +39,7 @@ const TAG_PREDICATES = {
   speedDrop: (move) => lowersTargetSpeed(move),
   statBoost: (move) => guaranteedSelfBoost(move, false),
   offensiveBoost: (move) => guaranteedSelfBoost(move, true),
-  recovery: (move) => move.heal != null || (move.flags && move.flags.heal === 1) || (move.self && move.self.volatileStatus === 'roost'),
+  recovery: (move) => move.heal != null || move.drain != null || (move.flags && move.flags.heal === 1) || (move.self && move.self.volatileStatus === 'roost'),
   trapping: (move) => move.volatileStatus === 'partiallytrapped',
   pivot: (move) => Boolean(move.selfSwitch),
   taunt: (move) => move.volatileStatus === 'taunt',
@@ -81,6 +81,7 @@ const run = async () => {
     if (findings.length === 0) {
       console.log('All aiTags are consistent with move data.');
     } else {
+      process.exitCode = 1;
       console.log(`${findings.length} move(s) with unsupported tags:`);
       findings.forEach((finding) => console.log(`  - ${finding}`));
     }
