@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const MOVE_AI_TAGS_PATH = path.join(__dirname, '..', 'game-data', 'seed', 'moveAiTags.json');
+const SEED_MOVES_PATH = path.join(__dirname, '..', 'game-data', 'seed', 'moves.json');
 
 const positiveBoost = (boosts, offensiveOnly) => {
   if (!boosts || typeof boosts !== 'object') return false;
@@ -53,18 +54,29 @@ const TAG_PREDICATES = {
 const unsupportedTags = (move, tags) =>
   tags.filter((tag) => TAG_PREDICATES[tag] && !TAG_PREDICATES[tag](move));
 
-const run = async () => {
+// Loads the moves document from the live DB, or from the committed seed mirror when
+// --seed is passed. Seed mode needs no database, so CI can run the audit offline.
+const loadMovesDoc = async () => {
+  if (process.argv.includes('--seed')) {
+    return { movesDoc: JSON.parse(fs.readFileSync(SEED_MOVES_PATH, 'utf8')), close: async () => {} };
+  }
   require('dotenv').config({ path: path.join(__dirname, '..', '.env'), quiet: true });
   const mongodb = require('mongodb');
   if (!process.env.MONGODB_URI) {
     console.error('MONGODB_URI is not set');
     process.exit(1);
   }
-  const tagsById = JSON.parse(fs.readFileSync(MOVE_AI_TAGS_PATH, 'utf8'));
   const client = new mongodb.MongoClient(process.env.MONGODB_URI);
   await client.connect();
+  const movesDoc = await client.db(process.env.MONGODB_DB || 'Radical-Red-Database').collection('moves').findOne({});
+  return { movesDoc, close: async () => client.close() };
+};
+
+const run = async () => {
+  const tagsById = JSON.parse(fs.readFileSync(MOVE_AI_TAGS_PATH, 'utf8'));
+  const source = await loadMovesDoc();
   try {
-    const movesDoc = await client.db(process.env.MONGODB_DB || 'Radical-Red-Database').collection('moves').findOne({});
+    const movesDoc = source.movesDoc;
     if (!movesDoc) throw new Error('moves has no document');
 
     const findings = [];
@@ -86,7 +98,7 @@ const run = async () => {
       findings.forEach((finding) => console.log(`  - ${finding}`));
     }
   } finally {
-    await client.close();
+    await source.close();
   }
 };
 
