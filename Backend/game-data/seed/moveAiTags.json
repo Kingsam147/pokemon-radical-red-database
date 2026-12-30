@@ -603,6 +603,9 @@
     "statBoost",
     "offensiveBoost"
   ],
+  "shedtail": [
+    "pivot"
+  ],
   "shellsmash": [
     "statBoost",
     "offensiveBoost"
