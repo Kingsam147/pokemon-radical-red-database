@@ -98,7 +98,7 @@ export const assignSinglesRole = (pokemon: Pokemon, context: RoleContext): Singl
   const hasStatusMove = facts.has("statusMove")
   if (attacks >= 3 && !hasBoost && !hasStatusMove) return "Pure attacker"
   if (attacks >= 2 && hasBoost) return "Setup stats sweeper"
-  if (attacks >= 2 && (hasStatusMove || (attacks === 2 && isStatusRoarOrWhirlwind(facts)))) return "Setup status sweeper"
+  if (attacks >= 2 && (hasStatusMove || (attacks === 2 && isStatusRoarOrWhirlwind(facts)))) return "Status attacker"
   return "Stall"
 }
 
