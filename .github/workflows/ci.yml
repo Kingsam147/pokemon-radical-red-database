@@ -82,6 +82,12 @@ jobs:
           NODE_ENV: test
           MONGODB_URI: mongodb://localhost:27017/unit_test_placeholder
 
+      # Fails if any move's aiTags are inconsistent with the seed move data (offline,
+      # no database needed). Catches Radical Red move-data drift before it ships.
+      - name: Audit move aiTags against seed data
+        working-directory: Backend
+        run: node scripts/auditMoveAiTags.js --seed
+
   frontend-unit-tests:
     runs-on: ubuntu-24.04
     steps:
