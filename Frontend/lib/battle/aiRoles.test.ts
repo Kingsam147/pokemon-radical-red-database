@@ -50,8 +50,8 @@ describe("assignSinglesRole", () => {
   })
 
   test("two attacks plus a status move is a setup status sweeper, and with exactly two attacks Roar counts", () => {
-    expect(assignSinglesRole(mon([attack("Tackle"), attack("Bite"), status("Toxic", ["statusMove", "toxic"])]), context())).toBe("Setup status sweeper")
-    expect(assignSinglesRole(mon([attack("Tackle"), attack("Bite"), status("Roar", ["forceSwitch"])]), context())).toBe("Setup status sweeper")
+    expect(assignSinglesRole(mon([attack("Tackle"), attack("Bite"), status("Toxic", ["statusMove", "toxic"])]), context())).toBe("Status attacker")
+    expect(assignSinglesRole(mon([attack("Tackle"), attack("Bite"), status("Roar", ["forceSwitch"])]), context())).toBe("Status attacker")
   })
 
   test("Baton Pass needs another usable Pokemon to pass to", () => {
@@ -145,7 +145,7 @@ describe("singlesRoleScoreLines", () => {
     const toxicUser = mon([status("Toxic", ["statusMove", "toxic"]), ...fourAttacks.slice(0, 2)])
     const steel = mon([attack("Tackle")], { type1: { name: "Steel" } } as Partial<Pokemon>)
     const labels = (yourActive: Pokemon) =>
-      singlesRoleScoreLines(toxicUser, "Setup status sweeper", context({ opposingActives: [yourActive] }))?.map(line => line.label) ?? []
+      singlesRoleScoreLines(toxicUser, "Status attacker", context({ opposingActives: [yourActive] }))?.map(line => line.label) ?? []
     expect(labels(mon([attack("Tackle")]))).toContain("Toxic (if you can be poisoned)")
     expect(labels(steel)).not.toContain("Toxic (if you can be poisoned)")
   })

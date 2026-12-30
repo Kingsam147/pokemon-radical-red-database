@@ -9,7 +9,7 @@ export interface RoleScore {
 }
 
 export type SinglesRole =
-  | "Pure attacker" | "Setup stats sweeper" | "Setup status sweeper" | "Stall" | "Baton Pass support"
+  | "Pure attacker" | "Setup stats sweeper" | "Status attacker" | "Stall" | "Baton Pass support"
   | "Cleric" | "Screens support" | "Phazing support" | "Hazard setter"
 
 export type DoublesRole =
@@ -73,7 +73,7 @@ export const SINGLES_ROLE_SCORES: Record<SinglesRole, Partial<Record<SinglesCate
     "Healing (full HP / 90%+)": { text: "-10 / -9", sortValue: -9 },
     "Counter, Mirror Coat (50% chance)": { text: "-10", sortValue: -10 }
   },
-  "Setup status sweeper": {
+  "Status attacker": {
     "Fast KO": { text: "+9", sortValue: 9 },
     "Slow KO": { text: "+8", sortValue: 8 },
     "Fake Out (first turn / after)": { text: "+8 / -10", sortValue: 8 },
