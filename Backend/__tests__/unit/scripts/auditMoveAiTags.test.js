@@ -50,4 +50,29 @@ describe('unsupportedTags', () => {
     const gigaDrain = { category: 'Special', drain: [1, 2] };
     expect(unsupportedTags(gigaDrain, ['recovery'])).toEqual([]);
   });
+
+  test('accepts statBoost when the boost is stored under selfBoost (Scale Shot)', () => {
+    const scaleShot = { category: 'Physical', selfBoost: { boosts: { def: -1, spe: 1 } } };
+    expect(unsupportedTags(scaleShot, ['statBoost'])).toEqual([]);
+  });
+
+  test('accepts statBoost and offensiveBoost via selfBoost (Clangorous Soulblaze)', () => {
+    const move = { category: 'Special', selfBoost: { boosts: { atk: 1, def: 1, spa: 1, spd: 1, spe: 1 } } };
+    expect(unsupportedTags(move, ['statBoost', 'offensiveBoost'])).toEqual([]);
+  });
+
+  test('accepts sleep on Yawn (volatileStatus yawn)', () => {
+    const yawn = { category: 'Status', volatileStatus: 'yawn' };
+    expect(unsupportedTags(yawn, ['sleep'])).toEqual([]);
+  });
+
+  test('accepts protect on Max Guard', () => {
+    const maxGuard = { category: 'Status', volatileStatus: 'maxguard' };
+    expect(unsupportedTags(maxGuard, ['protect'])).toEqual([]);
+  });
+
+  test('accepts trapping on any move now that it is identity-based (Mean Look / Anchor Shot)', () => {
+    expect(unsupportedTags({ category: 'Status' }, ['trapping'])).toEqual([]);
+    expect(unsupportedTags({ category: 'Physical' }, ['trapping'])).toEqual([]);
+  });
 });

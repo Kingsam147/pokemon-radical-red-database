@@ -12,6 +12,7 @@ const positiveBoost = (boosts, offensiveOnly) => {
 const guaranteedSelfBoost = (move, offensiveOnly) => {
   if (move.category === 'Status' && positiveBoost(move.boosts, offensiveOnly)) return true;
   if (move.self && positiveBoost(move.self.boosts, offensiveOnly)) return true;
+  if (move.selfBoost && positiveBoost(move.selfBoost.boosts, offensiveOnly)) return true;
   if (move.secondary && move.secondary.chance === 100 && move.secondary.self && positiveBoost(move.secondary.self.boosts, offensiveOnly)) return true;
   return false;
 };
@@ -24,7 +25,7 @@ const lowersTargetSpeed = (move) => {
 
 const inflicts = (move, status) => move.status === status || (move.secondary && move.secondary.status === status);
 
-const PROTECT_STATES = new Set(['protect', 'banefulbunker', 'spikyshield', 'kingsshield', 'obstruct', 'silktrap', 'burningbulwark']);
+const PROTECT_STATES = new Set(['protect', 'banefulbunker', 'spikyshield', 'kingsshield', 'obstruct', 'silktrap', 'burningbulwark', 'maxguard']);
 const HAZARD_CONDITIONS = new Set(['stealthrock', 'spikes', 'toxicspikes', 'stickyweb']);
 const SCREEN_CONDITIONS = new Set(['lightscreen', 'reflect', 'auroraveil']);
 
@@ -35,12 +36,11 @@ const TAG_PREDICATES = {
   statusMove: (move) => move.category === 'Status',
   toxic: (move) => inflicts(move, 'tox'),
   willOWisp: (move) => inflicts(move, 'brn'),
-  sleep: (move) => inflicts(move, 'slp'),
+  sleep: (move) => inflicts(move, 'slp') || move.volatileStatus === 'yawn',
   speedDrop: (move) => lowersTargetSpeed(move),
   statBoost: (move) => guaranteedSelfBoost(move, false),
   offensiveBoost: (move) => guaranteedSelfBoost(move, true),
   recovery: (move) => move.heal != null || move.drain != null || (move.flags && move.flags.heal === 1) || (move.self && move.self.volatileStatus === 'roost'),
-  trapping: (move) => move.volatileStatus === 'partiallytrapped',
   pivot: (move) => Boolean(move.selfSwitch),
   taunt: (move) => move.volatileStatus === 'taunt',
   protect: (move) => PROTECT_STATES.has(move.volatileStatus),
