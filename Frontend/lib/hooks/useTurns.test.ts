@@ -400,4 +400,28 @@ describe("useTurns: connecting branches", () => {
     expect(harness.turn("Turn 4").parentId).toBe(harness.turn("Turn 3").id)
     expect(harness.turn("Turn 4").mergeFromId).toBe(harness.turn("Turn 2B").id)
   })
+
+  test("unmerge clears the merge edge and leaves both branches intact", () => {
+    const harness = buildLadder()
+    harness.branch("Turn 2")
+    harness.run(() => harness.hook().connectBranch(harness.turn("Turn 3A").id, MAIN_BRANCH_ID))
+    expect(harness.turn("Turn 5").mergeFromId).toBeDefined()
+
+    harness.run(() => harness.hook().unmergeTurn(harness.turn("Turn 5").id))
+
+    expect(harness.turn("Turn 5").mergeFromId).toBeUndefined()
+    expect(harness.labels()).toEqual(["Turn 1", "Turn 2", "Turn 3", "Turn 4", "Turn 3A", "Turn 5"])
+  })
+
+  test("removing the source tail clears the merge edge but keeps the continuation", () => {
+    const harness = buildLadder()
+    harness.branch("Turn 2")
+    harness.run(() => harness.hook().connectBranch(harness.turn("Turn 3A").id, MAIN_BRANCH_ID))
+    harness.select("Turn 1")
+
+    harness.run(() => harness.hook().removeTurn(harness.turn("Turn 3A").id))
+
+    expect(harness.labels()).toEqual(["Turn 1", "Turn 2", "Turn 3", "Turn 4", "Turn 5"])
+    expect(harness.turn("Turn 5").mergeFromId).toBeUndefined()
+  })
 })

@@ -317,19 +317,45 @@ export function useTurns(
   }
 
   // Removes a turn and everything after it, branches included. Turn 1 is the root of the
-  // whole tree and can't be removed. If the selected turn goes, its parent is entered.
+  // whole tree and can't be removed. If the selected turn goes, its parent is entered. Any
+  // surviving merge edge that pointed at a removed turn is cleared so none dangles.
   const removeTurn = (turnId: string) => {
     const doomed = turns.find((turn) => turn.id === turnId)
     if (!doomed || doomed.parentId === null) return
     const removed = laterTurnIds(turns, turnId)
     removed.add(turnId)
     const committed = commitCurrent(turns)
-    const remaining = committed.filter((turn) => !removed.has(turn.id))
+    const remaining = committed
+      .filter((turn) => !removed.has(turn.id))
+      .map((turn) => {
+        if (turn.mergeFromId && removed.has(turn.mergeFromId)) {
+          const cleared = { ...turn }
+          delete cleared.mergeFromId
+          return cleared
+        }
+        return turn
+      })
     setTurns(remaining)
     if (removed.has(currentTurnId)) {
       const parent = remaining.find((turn) => turn.id === doomed.parentId)
       if (parent) enterTurn(parent)
     }
+  }
+
+  // Splits a merged line apart again by dropping its incoming merge edge. The continuation
+  // stays as the target row's own turns; the source branch reverts to ending at its tail.
+  const unmergeTurn = (turnId: string) => {
+    const committed = commitCurrent(turns)
+    const target = committed.find((turn) => turn.id === turnId)
+    if (!target || !target.mergeFromId) return
+    setTurns(
+      committed.map((turn) => {
+        if (turn.id !== turnId) return turn
+        const cleared = { ...turn }
+        delete cleared.mergeFromId
+        return cleared
+      }),
+    )
   }
 
   // Healing resets the battle, so the tree collapses back to a single Turn 1. The live
@@ -364,6 +390,7 @@ export function useTurns(
     branchTurn,
     connectBranch,
     removeTurn,
+    unmergeTurn,
     resetTurns,
     captureTimeline,
     restoreTimeline,
