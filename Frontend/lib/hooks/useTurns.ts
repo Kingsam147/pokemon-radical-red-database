@@ -82,6 +82,48 @@ export const laterTurnIds = (turns: TurnData[], turnId: string): Set<string> => 
   return found
 }
 
+// The last turn of a branch's row. A branch is a linear chain, so its turnNumbers are
+// distinct and increasing -- the tail is simply the highest-numbered turn on that branch.
+export const branchTailOf = (turns: TurnData[], branchId: string): TurnData | undefined => {
+  let tail: TurnData | undefined
+  for (const turn of turns) {
+    if (turn.branchId !== branchId) continue
+    if (!tail || turn.turnNumber > tail.turnNumber) tail = turn
+  }
+  return tail
+}
+
+const branchFirstOf = (turns: TurnData[], branchId: string): TurnData | undefined => {
+  let first: TurnData | undefined
+  for (const turn of turns) {
+    if (turn.branchId !== branchId) continue
+    if (!first || turn.turnNumber < first.turnNumber) first = turn
+  }
+  return first
+}
+
+// Branch ids a turn may connect into: every branch except the source's own branch and any
+// branch that descends from it (which would merge a line into its own future). Returned in
+// first-appearance order, so the main branch comes first.
+export const eligibleMergeTargets = (turns: TurnData[], sourceTurnId: string): string[] => {
+  const source = turns.find((turn) => turn.id === sourceTurnId)
+  if (!source) return []
+  const excluded = new Set<string>([source.branchId])
+  const first = branchFirstOf(turns, source.branchId)
+  if (first) {
+    const descendants = laterTurnIds(turns, first.id)
+    for (const turn of turns) if (descendants.has(turn.id)) excluded.add(turn.branchId)
+  }
+  const ordered: string[] = []
+  const seen = new Set<string>()
+  for (const turn of turns) {
+    if (seen.has(turn.branchId)) continue
+    seen.add(turn.branchId)
+    if (!excluded.has(turn.branchId)) ordered.push(turn.branchId)
+  }
+  return ordered
+}
+
 const columnLetters = (index: number): string => {
   let remaining = index + 1
   let letters = ""

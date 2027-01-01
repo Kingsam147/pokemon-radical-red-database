@@ -2,7 +2,7 @@
 import { act, renderHook } from "@testing-library/react"
 import { describe, expect, test } from "vitest"
 import type { Pokemon } from "@/lib/utils/types"
-import { turnLabel, useTurns } from "@/lib/hooks/useTurns"
+import { MAIN_BRANCH_ID, eligibleMergeTargets, turnLabel, useTurns } from "@/lib/hooks/useTurns"
 
 type Bench = (Pokemon | null)[]
 
@@ -360,5 +360,17 @@ describe("useTurns: reset, capture and restore", () => {
     harness.run(() => harness.hook().restoreTimeline([]))
 
     expect(harness.labels()).toEqual(["Turn 1"])
+  })
+})
+
+describe("useTurns: connecting branches", () => {
+  test("eligible targets exclude the source branch and its descendants", () => {
+    const harness = pikachuHarness()
+    harness.add()
+    harness.branch("Turn 1")
+    harness.branch("Turn 2A")
+
+    const targets = eligibleMergeTargets(harness.hook().turns, harness.turn("Turn 2A").id)
+    expect(targets).toEqual([MAIN_BRANCH_ID])
   })
 })
