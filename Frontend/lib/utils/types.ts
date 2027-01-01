@@ -132,6 +132,7 @@ export interface TurnData {
   action: string
   player1Bench: (Pokemon | null)[]
   player2Bench: (Pokemon | null)[]
+  mergeFromId?: string
 }
 
 // A saved team's turn timeline at the moment it was saved, plus the enemy team it was
