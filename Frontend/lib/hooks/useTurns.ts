@@ -288,6 +288,34 @@ export function useTurns(
     appendTurn(committed, parent, nextBranchId(committed, parent))
   }
 
+  // Merges the branch containing sourceTurnId into targetBranchId. A new turn continues the
+  // target row (target tail as parent, target battle state) and records the source branch's
+  // tail as mergeFromId so the two rows are joined going forward.
+  const connectBranch = (sourceTurnId: string, targetBranchId: string) => {
+    const committed = commitCurrent(turns)
+    const source = committed.find((turn) => turn.id === sourceTurnId)
+    if (!source) return
+    if (!eligibleMergeTargets(committed, sourceTurnId).includes(targetBranchId)) return
+    const sourceTail = branchTailOf(committed, source.branchId)
+    const targetTail = branchTailOf(committed, targetBranchId)
+    if (!sourceTail || !targetTail) return
+
+    const turnNumber = Math.max(sourceTail.turnNumber, targetTail.turnNumber) + 1
+    const merged: TurnData = {
+      id: newTurnId(),
+      parentId: targetTail.id,
+      branchId: targetBranchId,
+      turnNumber,
+      action: `Turn ${turnNumber}`,
+      mergeFromId: sourceTail.id,
+      ...cloneSnapshot(targetTail),
+    }
+    setPlayer1Bench(cloneBench(targetTail.player1Bench))
+    setPlayer2Bench(cloneBench(targetTail.player2Bench))
+    setTurns([...committed, merged])
+    setCurrentTurnId(merged.id)
+  }
+
   // Removes a turn and everything after it, branches included. Turn 1 is the root of the
   // whole tree and can't be removed. If the selected turn goes, its parent is entered.
   const removeTurn = (turnId: string) => {
@@ -334,6 +362,7 @@ export function useTurns(
     selectTurn,
     addTurn,
     branchTurn,
+    connectBranch,
     removeTurn,
     resetTurns,
     captureTimeline,

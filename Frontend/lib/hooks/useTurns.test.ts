@@ -373,4 +373,31 @@ describe("useTurns: connecting branches", () => {
     const targets = eligibleMergeTargets(harness.hook().turns, harness.turn("Turn 2A").id)
     expect(targets).toEqual([MAIN_BRANCH_ID])
   })
+
+  test("connecting a branch continues the target row with a merge edge and the target's state", () => {
+    const harness = buildLadder()
+    harness.branch("Turn 2")
+    harness.run(() => harness.hook().connectBranch(harness.turn("Turn 3A").id, MAIN_BRANCH_ID))
+
+    expect(harness.currentLabel()).toBe("Turn 5")
+    const merged = harness.turn("Turn 5")
+    expect(merged.branchId).toBe(MAIN_BRANCH_ID)
+    expect(merged.parentId).toBe(harness.turn("Turn 4").id)
+    expect(merged.mergeFromId).toBe(harness.turn("Turn 3A").id)
+    // Target (Turn 4, HP 40) wins over the source branch (Turn 3A, HP 80).
+    expect(harness.lead("Turn 5")?.currentHp).toBe(40)
+  })
+
+  test("an already-merged line can be merged into again", () => {
+    const harness = pikachuHarness()
+    harness.add()
+    harness.branch("Turn 1")
+    harness.branch("Turn 1")
+    harness.run(() => harness.hook().connectBranch(harness.turn("Turn 2A").id, MAIN_BRANCH_ID))
+    harness.run(() => harness.hook().connectBranch(harness.turn("Turn 2B").id, MAIN_BRANCH_ID))
+
+    expect(harness.labels()).toContain("Turn 4")
+    expect(harness.turn("Turn 4").parentId).toBe(harness.turn("Turn 3").id)
+    expect(harness.turn("Turn 4").mergeFromId).toBe(harness.turn("Turn 2B").id)
+  })
 })
