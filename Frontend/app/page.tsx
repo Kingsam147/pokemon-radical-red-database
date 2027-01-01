@@ -733,6 +733,8 @@ export default function PokemonBattleSimulator() {
             onSelectTurn={turnHistory.selectTurn}
             onAddTurn={turnHistory.addTurn}
             onBranchTurn={turnHistory.branchTurn}
+            onConnectBranch={turnHistory.connectBranch}
+            onUnmergeTurn={turnHistory.unmergeTurn}
             onRemoveTurn={turnHistory.removeTurn}
             healTeam={healTeam}
           />
