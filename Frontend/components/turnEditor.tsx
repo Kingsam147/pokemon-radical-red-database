@@ -1,11 +1,19 @@
-import { CSSProperties } from "react"
-import { GitBranch, Trash2 } from "lucide-react"
+import { CSSProperties, ReactNode } from "react"
+import { GitBranch, GitMerge, Trash2, Unlink } from "lucide-react"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from "@/components/ui/context-menu"
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuItem,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from "@/components/ui/context-menu"
 import { TurnData } from "@/lib/utils/types.ts"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { MAIN_BRANCH_ID, turnLabel } from "@/lib/hooks/useTurns"
+import { MAIN_BRANCH_ID, eligibleMergeTargets, turnLabel } from "@/lib/hooks/useTurns"
 import "./turnEditor.css"
 
 type Props = {
@@ -14,6 +22,8 @@ type Props = {
     onSelectTurn: (turnId: string) => void
     onAddTurn: () => void
     onBranchTurn: (turnId: string) => void
+    onConnectBranch: (sourceTurnId: string, targetBranchId: string) => void
+    onUnmergeTurn: (turnId: string) => void
     onRemoveTurn: (turnId: string) => void
     healTeam: () => void
 }
@@ -47,8 +57,46 @@ const buildRows = (turns: TurnData[]): Row[] => {
     return rows
 }
 
-export default function TurnEditor({ turns, currentTurnId, onSelectTurn, onAddTurn, onBranchTurn, onRemoveTurn, healTeam }: Props) {
+export default function TurnEditor({ turns, currentTurnId, onSelectTurn, onAddTurn, onBranchTurn, onConnectBranch, onUnmergeTurn, onRemoveTurn, healTeam }: Props) {
     const rows = buildRows(turns)
+    const byId = new Map(turns.map((turn) => [turn.id, turn]))
+    const rowIndexByBranch = new Map<string, number>()
+    rows.forEach((row, index) => rowIndexByBranch.set(row.branchId, index))
+
+    const connectorPair = (from: TurnData, to: TurnData, isMerge: boolean, key: string): ReactNode[] => {
+        const fromRow = rowIndexByBranch.get(from.branchId)
+        const toRow = rowIndexByBranch.get(to.branchId)
+        if (fromRow === undefined || toRow === undefined) return []
+        const fromColumn = from.turnNumber + 1
+        const toColumn = to.turnNumber + 1
+        const topRow = Math.min(fromRow, toRow) + 1
+        const bottomRow = Math.max(fromRow, toRow) + 1
+        const mergeClass = isMerge ? " turn-editor-connector-merge" : ""
+        return [
+            <span
+                key={`${key}-v`}
+                aria-hidden="true"
+                className={`turn-editor-connector-vertical${mergeClass}`}
+                style={{ gridColumn: fromColumn, gridRow: `${topRow} / ${bottomRow + 1}` }}
+            />,
+            <span
+                key={`${key}-h`}
+                aria-hidden="true"
+                className={`turn-editor-connector-horizontal${mergeClass}`}
+                style={{ gridColumn: `${fromColumn} / ${toColumn}`, gridRow: toRow + 1 }}
+            />,
+        ]
+    }
+
+    const connectors: ReactNode[] = []
+    for (const row of rows) {
+        if (row.origin) connectors.push(...connectorPair(row.origin, row.turns[0], false, `branch-${row.branchId}`))
+    }
+    for (const turn of turns) {
+        if (!turn.mergeFromId) continue
+        const from = byId.get(turn.mergeFromId)
+        if (from) connectors.push(...connectorPair(from, turn, true, `merge-${turn.id}`))
+    }
     const columnCount = Math.max(...turns.map((turn) => turn.turnNumber))
     const gridStyle = { "--turn-editor-columns": columnCount } as CSSProperties
 
@@ -81,6 +129,7 @@ export default function TurnEditor({ turns, currentTurnId, onSelectTurn, onAddTu
                 <Tabs value={currentTurnId} onValueChange={onSelectTurn}>
                     <div className="turn-editor-scroll">
                         <TabsList className="turn-editor-grid" style={gridStyle}>
+                            {connectors}
                             {rows.map((row, rowIndex) => {
                                 const gridRow = rowIndex + 1
                                 return [
@@ -91,41 +140,60 @@ export default function TurnEditor({ turns, currentTurnId, onSelectTurn, onAddTu
                                     >
                                         {row.branchId === MAIN_BRANCH_ID ? "Main" : row.branchId}
                                     </span>,
-                                    row.origin && (
-                                        <span
-                                            key={`${row.branchId}-connector`}
-                                            aria-hidden="true"
-                                            className="turn-editor-connector"
-                                            style={{ gridRow, gridColumn: row.origin.turnNumber + 1 }}
-                                        />
-                                    ),
-                                    ...row.turns.map((turn) => (
-                                        <ContextMenu key={turn.id}>
-                                            <ContextMenuTrigger asChild>
-                                                <TabsTrigger
-                                                    value={turn.id}
-                                                    className="turn-editor-tab-trigger"
-                                                    style={{ gridRow, gridColumn: turn.turnNumber + 1 }}
-                                                >
-                                                    {turnLabel(turn)}
-                                                </TabsTrigger>
-                                            </ContextMenuTrigger>
-                                            <ContextMenuContent>
-                                                <ContextMenuItem onSelect={() => onBranchTurn(turn.id)}>
-                                                    <GitBranch aria-hidden="true" className="turn-editor-menu-icon" />
-                                                    Branch from here
-                                                </ContextMenuItem>
-                                                <ContextMenuItem
-                                                    variant="destructive"
-                                                    disabled={turn.parentId === null}
-                                                    onSelect={() => onRemoveTurn(turn.id)}
-                                                >
-                                                    <Trash2 aria-hidden="true" className="turn-editor-menu-icon" />
-                                                    Remove turn
-                                                </ContextMenuItem>
-                                            </ContextMenuContent>
-                                        </ContextMenu>
-                                    )),
+                                    ...row.turns.map((turn) => {
+                                        const targets = eligibleMergeTargets(turns, turn.id)
+                                        return (
+                                            <ContextMenu key={turn.id}>
+                                                <ContextMenuTrigger asChild>
+                                                    <TabsTrigger
+                                                        value={turn.id}
+                                                        className="turn-editor-tab-trigger"
+                                                        style={{ gridRow, gridColumn: turn.turnNumber + 1 }}
+                                                    >
+                                                        {turnLabel(turn)}
+                                                    </TabsTrigger>
+                                                </ContextMenuTrigger>
+                                                <ContextMenuContent>
+                                                    <ContextMenuItem onSelect={() => onBranchTurn(turn.id)}>
+                                                        <GitBranch aria-hidden="true" className="turn-editor-menu-icon" />
+                                                        Branch from here
+                                                    </ContextMenuItem>
+                                                    {targets.length > 0 && (
+                                                        <ContextMenuSub>
+                                                            <ContextMenuSubTrigger>
+                                                                <GitMerge aria-hidden="true" className="turn-editor-menu-icon" />
+                                                                Connect to branch
+                                                            </ContextMenuSubTrigger>
+                                                            <ContextMenuSubContent>
+                                                                {targets.map((targetBranchId) => (
+                                                                    <ContextMenuItem
+                                                                        key={targetBranchId}
+                                                                        onSelect={() => onConnectBranch(turn.id, targetBranchId)}
+                                                                    >
+                                                                        {targetBranchId === MAIN_BRANCH_ID ? "Main" : targetBranchId}
+                                                                    </ContextMenuItem>
+                                                                ))}
+                                                            </ContextMenuSubContent>
+                                                        </ContextMenuSub>
+                                                    )}
+                                                    {turn.mergeFromId && (
+                                                        <ContextMenuItem onSelect={() => onUnmergeTurn(turn.id)}>
+                                                            <Unlink aria-hidden="true" className="turn-editor-menu-icon" />
+                                                            Unmerge
+                                                        </ContextMenuItem>
+                                                    )}
+                                                    <ContextMenuItem
+                                                        variant="destructive"
+                                                        disabled={turn.parentId === null}
+                                                        onSelect={() => onRemoveTurn(turn.id)}
+                                                    >
+                                                        <Trash2 aria-hidden="true" className="turn-editor-menu-icon" />
+                                                        Remove turn
+                                                    </ContextMenuItem>
+                                                </ContextMenuContent>
+                                            </ContextMenu>
+                                        )
+                                    }),
                                 ]
                             })}
                         </TabsList>
