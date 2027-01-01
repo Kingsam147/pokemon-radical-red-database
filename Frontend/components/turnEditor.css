@@ -66,17 +66,34 @@
   @apply bg-background font-semibold text-foreground shadow-sm ring-1 ring-primary/40;
 }
 
-/* An elbow from the middle of the parent turn's column, down from the row above and
-   right into the branch's first turn. */
-.turn-editor-connector {
-  @apply pointer-events-none self-start justify-self-end rounded-bl-md border-muted-foreground/50;
-  width: 50%;
-  height: calc(50% + var(--turn-editor-cell-gap));
-  margin-top: calc(-1 * var(--turn-editor-cell-gap));
+/* A connector is drawn as two grid-placed segments: a vertical line centred in the parent
+   turn's column spanning from the parent row to the child row, and a horizontal line on the
+   child row running from that column toward the child turn. Half-row margins pull the
+   vertical's ends to each row's centre, so it works across any number of rows and in either
+   direction (normal branch origins point down, merge edges can point up). */
+.turn-editor-connector-vertical {
+  @apply pointer-events-none border-muted-foreground/50;
+  justify-self: center;
+  width: 0;
+  margin-top: calc(var(--turn-editor-row-height) / 2);
+  margin-bottom: calc(var(--turn-editor-row-height) / 2);
   border-left-width: var(--turn-editor-connector-width);
-  border-bottom-width: var(--turn-editor-connector-width);
   border-left-style: solid;
-  border-bottom-style: solid;
+}
+
+.turn-editor-connector-horizontal {
+  @apply pointer-events-none border-muted-foreground/50;
+  align-self: center;
+  justify-self: stretch;
+  height: 0;
+  border-top-width: var(--turn-editor-connector-width);
+  border-top-style: solid;
+}
+
+/* Merge edges are tinted so a joined timeline reads differently from a normal branch split. */
+.turn-editor-connector-vertical.turn-editor-connector-merge,
+.turn-editor-connector-horizontal.turn-editor-connector-merge {
+  @apply border-primary/60;
 }
 
 .turn-editor-menu-icon {
