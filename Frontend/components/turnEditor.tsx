@@ -83,7 +83,7 @@ export default function TurnEditor({ turns, currentTurnId, onSelectTurn, onAddTu
                 key={`${key}-h`}
                 aria-hidden="true"
                 className={`turn-editor-connector-horizontal${mergeClass}`}
-                style={{ gridColumn: `${fromColumn} / ${toColumn}`, gridRow: toRow + 1 }}
+                style={{ gridColumn: `${fromColumn} / ${toColumn}`, gridRow: toRow + 1, marginLeft: `calc(50% / ${toColumn - fromColumn})` }}
             />,
         ]
     }
